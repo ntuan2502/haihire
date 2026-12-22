@@ -15,6 +15,10 @@ import {
   OUTBOX_RELAY_DLQ,
   OUTBOX_RELAY_QUEUE,
 } from "../events/outbox-relay.processor";
+import {
+  PERMANENT_PURGE_DLQ,
+  PERMANENT_PURGE_QUEUE,
+} from "../trash/permanent-purge.processor";
 import { PrismaService } from "../prisma/prisma.service";
 import { MinioService } from "../minio/minio.service";
 
@@ -102,6 +106,12 @@ export class MetricsService {
     @Optional()
     @InjectQueue(OUTBOX_RELAY_DLQ)
     private readonly outboxRelayDlqQueue?: Queue,
+    @Optional()
+    @InjectQueue(PERMANENT_PURGE_QUEUE)
+    private readonly permanentPurgeQueue?: Queue,
+    @Optional()
+    @InjectQueue(PERMANENT_PURGE_DLQ)
+    private readonly permanentPurgeDlqQueue?: Queue,
   ) {}
 
   private static readonly MAX_CARDINALITY = 500;
@@ -175,6 +185,16 @@ export class MetricsService {
         isDlq: false,
       },
       { name: OUTBOX_RELAY_DLQ, queue: this.outboxRelayDlqQueue, isDlq: true },
+      {
+        name: PERMANENT_PURGE_QUEUE,
+        queue: this.permanentPurgeQueue,
+        isDlq: false,
+      },
+      {
+        name: PERMANENT_PURGE_DLQ,
+        queue: this.permanentPurgeDlqQueue,
+        isDlq: true,
+      },
     ];
 
     for (const item of optionalQueues) {

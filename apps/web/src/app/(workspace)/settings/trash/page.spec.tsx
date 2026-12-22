@@ -11,6 +11,8 @@ const {
   mockTrashData,
   mockUseTrashItems,
   mockRestoreMutateAsync,
+  mockPermanentDeleteMutateAsync,
+  mockAuthState,
   mockToastSuccess,
   mockToastError,
 } = vi.hoisted(() => ({
@@ -19,8 +21,17 @@ const {
   },
   mockUseTrashItems: vi.fn(),
   mockRestoreMutateAsync: vi.fn(),
+  mockPermanentDeleteMutateAsync: vi.fn(),
+  mockAuthState: {
+    user: { id: "user-1", role: "ADMIN", organizationId: "org-1" },
+    isOwner: true,
+  },
   mockToastSuccess: vi.fn(),
   mockToastError: vi.fn(),
+}));
+
+vi.mock("@/context/auth-context", () => ({
+  useAuth: () => mockAuthState,
 }));
 
 vi.mock("@/hooks/use-trash-queries", () => ({
@@ -28,6 +39,10 @@ vi.mock("@/hooks/use-trash-queries", () => ({
     mockUseTrashItems(type, options),
   useRestoreTrashItemMutation: () => ({
     mutateAsync: mockRestoreMutateAsync,
+    isPending: false,
+  }),
+  usePermanentDeleteTrashItemMutation: () => ({
+    mutateAsync: mockPermanentDeleteMutateAsync,
     isPending: false,
   }),
 }));
@@ -321,5 +336,50 @@ describe("TrashSettingsPage", () => {
     expect(
       screen.getByRole("link", { name: /Bảng điều khiển/i }),
     ).toHaveAttribute("href", "/dashboard");
+  });
+
+  it("shows permanent delete button only for OWNER/ADMIN and calls mutation after modal confirmation", async () => {
+    mockAuthState.user.role = "RECRUITER";
+    mockAuthState.isOwner = false;
+    const { unmount } = renderWithProviders(<TrashSettingsPage />);
+    expect(
+      screen.queryByRole("button", {
+        name: viLocale.settings.trash.permanentDeleteButton,
+      }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    mockAuthState.user.role = "ADMIN";
+    mockAuthState.isOwner = true;
+    mockPermanentDeleteMutateAsync.mockResolvedValue({
+      success: true,
+      entityType: "job",
+      id: "job-1",
+    });
+
+    renderWithProviders(<TrashSettingsPage />);
+    const deleteButtons = screen.getAllByRole("button", {
+      name: viLocale.settings.trash.permanentDeleteButton,
+    });
+    expect(deleteButtons).toHaveLength(2);
+
+    fireEvent.click(deleteButtons[0]);
+    expect(
+      screen.getByText(viLocale.settings.trash.permanentDeleteTitle),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: viLocale.settings.trash.permanentDeleteConfirm,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockPermanentDeleteMutateAsync).toHaveBeenCalledWith({
+        entityType: "job",
+        id: "job-1",
+      });
+    });
+    expect(mockToastSuccess).toHaveBeenCalled();
   });
 });

@@ -18,6 +18,7 @@ import type {
 export type UpdateOrgPayload = {
   name?: string;
   slug?: string;
+  rejectedApplicationRetentionDays?: number;
 } & Partial<OrganizationLocalizationSettings>;
 
 export const organizationsApi = {

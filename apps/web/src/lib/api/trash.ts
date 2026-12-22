@@ -1,5 +1,6 @@
 import { api } from "./client";
 import type {
+  PermanentDeleteTrashResult,
   RestoreTrashResult,
   TrashEntityType,
   TrashListResponse,
@@ -41,6 +42,16 @@ export const trashApi = {
   ): Promise<RestoreTrashResult> => {
     const response = await api.post<RestoreTrashResult>(
       `/trash/${entityType}/${id}/restore`,
+    );
+    return response.data;
+  },
+
+  permanentDelete: async (
+    entityType: TrashEntityType,
+    id: string,
+  ): Promise<PermanentDeleteTrashResult> => {
+    const response = await api.delete<PermanentDeleteTrashResult>(
+      `/trash/${entityType}/${id}`,
     );
     return response.data;
   },

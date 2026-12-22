@@ -20,6 +20,7 @@ import { authApi } from "./auth";
 import { organizationsApi } from "./organizations";
 import { activitiesApi } from "./activities";
 import { notificationsApi } from "./notifications";
+import { trashApi } from "./trash";
 
 describe("Core Web API Clients (auth, organizations, activities, notifications)", () => {
   beforeEach(() => {
@@ -357,6 +358,34 @@ describe("Core Web API Clients (auth, organizations, activities, notifications)"
       expect(mockApi.patch).toHaveBeenCalledWith(
         "/notifications/notif-1/unread",
       );
+    });
+  });
+
+  describe("Wave 2 compliance endpoints (auth DSAR, trash permanent delete, org retention)", () => {
+    it("covers exportMyData, deleteMyAccount, trash permanentDelete, and retention update", async () => {
+      await authApi.exportMyData();
+      expect(mockApi.get).toHaveBeenCalledWith("/auth/me/export");
+
+      await authApi.deleteMyAccount({
+        password: "Password123!",
+        purgeSoftDeletedOrganizations: true,
+      });
+      expect(mockApi.delete).toHaveBeenCalledWith("/auth/me", {
+        data: {
+          password: "Password123!",
+          purgeSoftDeletedOrganizations: true,
+        },
+      });
+
+      await trashApi.permanentDelete("application", "app-1");
+      expect(mockApi.delete).toHaveBeenCalledWith("/trash/application/app-1");
+
+      await organizationsApi.updateMyOrg({
+        rejectedApplicationRetentionDays: 60,
+      });
+      expect(mockApi.patch).toHaveBeenCalledWith("/organizations/my", {
+        rejectedApplicationRetentionDays: 60,
+      });
     });
   });
 });

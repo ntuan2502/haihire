@@ -21,6 +21,7 @@ export const ORG_SUMMARY_SELECT = {
   timeFormat: true,
   nameDisplayOrder: true,
   defaultCurrency: true,
+  rejectedApplicationRetentionDays: true,
 } as const;
 
 export function getPreferredMembershipOrderBy(): Prisma.OrganizationMemberOrderByWithRelationInput[] {

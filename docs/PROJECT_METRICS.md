@@ -8,17 +8,17 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 | ------------------------------------------------ | ---------------------: |
 | Prisma models                                    |                     35 |
 | Prisma enums                                     |                     26 |
-| Prisma SQL migrations                            |                     29 |
+| Prisma SQL migrations                            |                     30 |
 | PostgreSQL FORCE RLS tables                      |                     30 |
 | Project modules registered directly in AppModule |                     18 |
 | Tenant-scoped backend modules                    |                     12 |
 | Backend controllers                              |                     15 |
-| API endpoints                                    | 160 (159 REST + 1 SSE) |
-| Shared APP_ERROR_CODES                           |                     87 |
+| API endpoints                                    | 163 (162 REST + 1 SSE) |
+| Shared APP_ERROR_CODES                           |                     89 |
 | RBAC permissions                                 |                     43 |
 | SSE AppEventTypes                                |                     20 |
-| Playwright spec files                            |                     21 |
-| Playwright test declarations                     |                     96 |
+| Playwright spec files                            |                     22 |
+| Playwright test declarations                     |                    100 |
 | CI gates defined in check-all                    |                     23 |
 | Prometheus alert rules                           |                     20 |
 | Keys in the local environment template           |                     24 |

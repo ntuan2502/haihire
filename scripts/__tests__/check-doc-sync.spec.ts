@@ -31,7 +31,7 @@ describe("check-doc-sync and docs stats helpers", () => {
     expect(stats.ciGatesCount).toBe(23);
     expect(stats.modules).toBe(18);
     expect(stats.controllers).toBe(15);
-    expect(stats.restRoutes + stats.sseRoutes).toBe(160);
+    expect(stats.restRoutes + stats.sseRoutes).toBe(163);
   });
 
   it("validates literal Next.js [id] filenames on disk instead of exempting them", () => {

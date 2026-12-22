@@ -196,6 +196,10 @@ export const vi: TranslationSchema = {
       "Đã đạt giới hạn gửi email xác thực trong ngày ({max} lần). Vui lòng thử lại vào ngày mai.",
     CAPTCHA_REQUIRED: "Vui lòng hoàn thành bước xác minh bảo mật.",
     CAPTCHA_VERIFICATION_FAILED: "Xác minh bảo mật thất bại. Vui lòng thử lại.",
+    ACCOUNT_DELETE_ACTIVE_ORG_OWNER:
+      "Vui lòng chuyển quyền sở hữu hoặc xóa các tổ chức đang hoạt động ({activeOrganizationCount}) trước khi xóa tài khoản.",
+    ACCOUNT_DELETE_TRASH_ORG_CONFIRM_REQUIRED:
+      "Vui lòng xác nhận xóa vĩnh viễn các tổ chức trong thùng rác ({softDeletedOrganizationCount}) trước khi xóa tài khoản.",
     ORG_MAX_OWNED_LIMIT_REACHED:
       "Bạn đã đạt số lượng không gian làm việc sở hữu tối đa ({max}).",
     ORG_STORAGE_QUOTA_EXCEEDED:
@@ -2010,9 +2014,59 @@ export const vi: TranslationSchema = {
         ACCOUNT_PROFILE_UPDATED: "Cập nhật hồ sơ hoặc tùy chọn",
         ACCOUNT_PREFERENCES_UPDATED: "Cập nhật ngôn ngữ hoặc múi giờ",
         ACCOUNT_AVATAR_UPDATED: "Cập nhật ảnh đại diện",
+        ACCOUNT_DATA_EXPORTED: "Xuất dữ liệu cá nhân",
+        ACCOUNT_DELETED: "Yêu cầu xóa tài khoản",
       },
       statusSuccess: "Thành công",
       statusFailed: "Thất bại",
+    },
+    dataRetention: {
+      title: "Lưu trữ dữ liệu ứng viên",
+      subtitle:
+        "Cấu hình thời hạn tự động xóa vĩnh viễn hồ sơ bị từ chối không đồng ý lưu vào kho nhân tài.",
+      label: "Thời hạn lưu trữ hồ sơ bị từ chối",
+      hint: "Hồ sơ bị từ chối không có sự đồng ý lưu trữ sẽ tự động bị xóa vĩnh viễn mỗi ngày lúc {hour} UTC sau {days} ngày. Hồ sơ ứng viên không còn đơn ứng tuyển nào cũng sẽ bị xóa.",
+      presetOption: "{days} ngày",
+      customLabel: "Số ngày tùy chỉnh",
+      rangeHint: "Phạm vi cho phép: từ {min} đến {max} ngày (không thể tắt).",
+      rangeError: "Nhập số nguyên từ {min} đến {max} ngày.",
+      ownerAdminOnlyHint:
+        "Chỉ chủ sở hữu và quản trị viên mới có thể thay đổi chính sách lưu trữ dữ liệu ứng viên.",
+      saveSuccess: "Đã cập nhật chính sách lưu trữ dữ liệu ứng viên.",
+      saveError:
+        "Không thể cập nhật chính sách lưu trữ dữ liệu. Vui lòng thử lại.",
+    },
+    accountPrivacy: {
+      title: "Quyền riêng tư & Dữ liệu cá nhân",
+      subtitle:
+        "Tải xuống bản sao dữ liệu tài khoản cá nhân dạng JSON hoặc xóa vĩnh viễn tài khoản của bạn.",
+      exportTitle: "Xuất dữ liệu cá nhân dạng JSON",
+      exportDesc:
+        "Tải xuống hồ sơ, tư cách thành viên tổ chức, lịch sử phiên đăng nhập, nhật ký bảo mật và tùy chọn thông báo. Không bao gồm mã băm mật khẩu hay token nội bộ.",
+      exportButton: "Tải xuống JSON",
+      exporting: "Đang xuất...",
+      exportSuccess: "Đã tải xuống tệp dữ liệu cá nhân của bạn.",
+      exportError: "Không thể xuất dữ liệu cá nhân. Vui lòng thử lại.",
+      deleteTitle: "Xóa tài khoản cá nhân",
+      deleteDesc:
+        "Xóa vĩnh viễn tài khoản cá nhân và thu hồi toàn bộ phiên đăng nhập. Nhật ký kiểm toán của các tổ chức vẫn được giữ lại và ẩn danh người thực hiện.",
+      deleteButton: "Xóa tài khoản",
+      deleteModalTitle: "Xóa vĩnh viễn tài khoản của bạn?",
+      deleteModalDesc:
+        "Thao tác này không thể hoàn tác. Vui lòng nhập mật khẩu hiện tại để xác nhận xóa tài khoản.",
+      deletePasswordLabel: "Mật khẩu hiện tại",
+      deletePasswordPlaceholder: "Nhập mật khẩu hiện tại của bạn",
+      deletePasswordRequired: "Vui lòng nhập mật khẩu hiện tại.",
+      deleteActiveOrgBlocker:
+        "Bạn vẫn đang sở hữu tổ chức đang hoạt động. Vui lòng chuyển quyền sở hữu hoặc xóa tổ chức trước khi xóa tài khoản.",
+      deleteTrashOrgWarning:
+        "Bạn đang sở hữu tổ chức nằm trong mục Tổ chức đã xóa. Xóa tài khoản sẽ xóa vĩnh viễn các tổ chức đó cùng toàn bộ tệp lưu trữ.",
+      deleteTrashOrgConfirmLabel:
+        "Tôi hiểu các tổ chức đã xóa của mình cùng toàn bộ tệp đính kèm sẽ bị xóa vĩnh viễn.",
+      deleteConfirmButton: "Xóa vĩnh viễn tài khoản",
+      deleting: "Đang xóa...",
+      deleteSuccess: "Tài khoản của bạn đã được xóa vĩnh viễn.",
+      deleteError: "Không thể xóa tài khoản. Vui lòng thử lại.",
     },
     tabs: {
       general: "Chung",
@@ -2036,7 +2090,7 @@ export const vi: TranslationSchema = {
     trash: {
       title: "Thùng rác",
       retentionNotice:
-        "Dữ liệu đã xóa được giữ lại tối đa {days} ngày để bạn tự khôi phục. Sau {days} ngày, mục sẽ bị khóa tự khôi phục và cần liên hệ đội ngũ Hỗ trợ để xử lý.",
+        "Dữ liệu đã xóa được giữ lại tối đa {days} ngày để bạn tự khôi phục. Sau {days} ngày, dữ liệu hết hạn sẽ bị xóa vĩnh viễn tự động mỗi ngày lúc {hour} UTC.",
       filterAll: "Tất cả",
       types: {
         job: "Tin tuyển dụng",
@@ -2053,6 +2107,16 @@ export const vi: TranslationSchema = {
       restoring: "Đang khôi phục...",
       restoreSuccess: 'Đã khôi phục "{title}" thành công.',
       restoreError: "Không thể khôi phục mục này. Vui lòng thử lại.",
+      permanentDeleteButton: "Xóa vĩnh viễn",
+      permanentDeleteTitle: "Xóa vĩnh viễn mục này?",
+      permanentDeleteDesc:
+        '"{title}" sẽ bị xóa vĩnh viễn ngay lập tức, bao gồm nhật ký hoạt động liên quan và tệp không dùng chung. Nội dung email sẽ được ẩn danh.',
+      permanentDeleteNotice:
+        "Thao tác này bỏ qua thời hạn khôi phục {days} ngày và không thể hoàn tác.",
+      permanentDeleteConfirm: "Xóa vĩnh viễn",
+      permanentDeleteSuccess: 'Đã xóa vĩnh viễn "{title}".',
+      permanentDeleteError:
+        "Không thể xóa vĩnh viễn mục này. Vui lòng thử lại.",
       loadError: "Không thể tải danh sách thùng rác.",
       emptyTitle: "Thùng rác đang trống",
       emptyDesc:
@@ -2575,6 +2639,12 @@ export const vi: TranslationSchema = {
         SOURCING_LINK_UPDATED: "Cập nhật liên kết nguồn",
         SOURCING_LINK_DELETED: "Xóa liên kết nguồn",
         SOURCING_LINK_RESTORED: "Khôi phục liên kết nguồn",
+        JOB_PERMANENTLY_DELETED: "Xóa vĩnh viễn tin tuyển dụng",
+        CANDIDATE_PERMANENTLY_DELETED: "Xóa vĩnh viễn ứng viên",
+        APPLICATION_PERMANENTLY_DELETED: "Xóa vĩnh viễn hồ sơ ứng tuyển",
+        INTERVIEW_PERMANENTLY_DELETED: "Xóa vĩnh viễn lịch phỏng vấn",
+        SOURCING_LINK_PERMANENTLY_DELETED: "Xóa vĩnh viễn liên kết nguồn",
+        ORG_PERMANENTLY_DELETED: "Xóa vĩnh viễn tổ chức",
       },
       verbLabels: {
         CREATE: "Tạo {resource}",

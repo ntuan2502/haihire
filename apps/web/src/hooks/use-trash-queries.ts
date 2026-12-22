@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { trashApi } from "@/lib/api";
 import { useAuth } from "@/context/auth-context";
 import type {
+  PermanentDeleteTrashResult,
   RestoreTrashResult,
   TrashEntityType,
   TrashListResponse,
@@ -53,6 +54,34 @@ export function useRestoreTrashItemMutation() {
     { entityType: TrashEntityType; id: string }
   >({
     mutationFn: ({ entityType, id }) => trashApi.restore(entityType, id),
+    onSuccess: (_data, variables) => {
+      const entityPrefixes = ENTITY_INVALIDATION_KEYS[variables.entityType];
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+        ...entityPrefixes.map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ]);
+    },
+  });
+}
+
+export function usePermanentDeleteTrashItemMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    PermanentDeleteTrashResult,
+    unknown,
+    { entityType: TrashEntityType; id: string }
+  >({
+    mutationFn: ({ entityType, id }) =>
+      trashApi.permanentDelete(entityType, id),
     onSuccess: (_data, variables) => {
       const entityPrefixes = ENTITY_INVALIDATION_KEYS[variables.entityType];
       return Promise.all([

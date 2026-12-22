@@ -5,10 +5,12 @@ import type {
   User,
 } from "@/types";
 import type {
+  DeleteAccountSchema,
   ForgotPasswordSchema,
   PublicAuthConfig,
   RegisterSchema,
   ResetPasswordSchema,
+  UserDataExportPayload,
   UserSecurityAction,
   VerifyEmailSchema,
 } from "@haihire/shared";
@@ -218,6 +220,21 @@ export const authApi = {
     const response = await api.get<UserSecurityLogsResponse>(
       `/auth/security-logs${qs ? `?${qs}` : ""}`,
     );
+    return response.data;
+  },
+
+  exportMyData: async (): Promise<UserDataExportPayload> => {
+    const response = await api.get<UserDataExportPayload>("/auth/me/export");
+    return response.data;
+  },
+
+  deleteMyAccount: async (
+    data: DeleteAccountSchema,
+  ): Promise<{ success: boolean; purgedOrganizationsCount: number }> => {
+    const response = await api.delete<{
+      success: boolean;
+      purgedOrganizationsCount: number;
+    }>("/auth/me", { data });
     return response.data;
   },
 };

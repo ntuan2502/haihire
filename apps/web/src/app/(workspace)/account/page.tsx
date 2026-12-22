@@ -4,6 +4,7 @@ import { useCallback, useContext, useMemo, useState } from "react";
 import { useQueryClient, QueryClientContext } from "@tanstack/react-query";
 import { normalizeOrgLocalization } from "@haihire/shared";
 import { AccountCurrentOrgCard } from "@/components/settings/account/account-current-org-card";
+import { AccountDataPrivacyCard } from "@/components/settings/account/account-data-privacy-card";
 import { AccountPreferencesCard } from "@/components/settings/account/account-preferences-card";
 import { AccountProfileCard } from "@/components/settings/account/account-profile-card";
 import { DeletedOrganizationsCard } from "@/components/settings/account/deleted-organizations-card";
@@ -66,6 +67,8 @@ export default function AccountPage() {
           )}
 
           <DeletedOrganizationsCard />
+
+          <AccountDataPrivacyCard />
         </div>
       </div>
 

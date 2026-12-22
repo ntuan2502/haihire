@@ -192,6 +192,7 @@ model Organization {
   nameDisplayOrder String                       @default("LAST_FIRST")
   defaultCurrency  String                       @default("VND")
   auditLogRetentionDays Int?
+  rejectedApplicationRetentionDays Int @default(30)
   owner            User                         @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   jobs             Job[]
   candidates       Candidate[]
@@ -461,6 +462,7 @@ model Application {
   updatedAt        DateTime          @updatedAt
 
   @@index([organizationId, deletedAt, createdAt])
+  @@index([organizationId, stage, talentPoolConsent, deletedAt])
   @@index([candidateId, jobId, deletedAt])
   @@index([organizationId, jobId])
   @@index([organizationId, candidateId])

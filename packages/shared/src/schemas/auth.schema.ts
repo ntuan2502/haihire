@@ -93,6 +93,70 @@ export interface PublicAuthConfig {
   emailVerificationRequired: boolean;
 }
 
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Password is required"),
+  purgeSoftDeletedOrganizations: z.boolean().optional().default(false),
+});
+
+export type DeleteAccountSchema = z.infer<typeof deleteAccountSchema>;
+
+export interface UserDataExportPayload {
+  exportedAt: string;
+  schemaVersion: string;
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    avatarSource: string;
+    preferredLanguage: string | null;
+    preferredTimezone: string | null;
+    emailVerifiedAt: string | null;
+    termsAcceptedAt: string | null;
+    termsVersion: string | null;
+    privacyAcceptedAt: string | null;
+    privacyVersion: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  organizations: Array<{
+    organizationId: string;
+    name: string;
+    slug: string;
+    role: string;
+    isOwner: boolean;
+    deletedAt: string | null;
+    joinedAt: string;
+    lastAccessedAt: string | null;
+  }>;
+  sessions: Array<{
+    id: string;
+    ipAddress: string | null;
+    userAgent: string | null;
+    createdAt: string;
+    lastActiveAt: string;
+    expiresAt: string;
+    revokedAt: string | null;
+  }>;
+  securityLogs: Array<{
+    id: string;
+    action: string;
+    status: string;
+    ipAddress: string | null;
+    userAgent: string | null;
+    requestId: string | null;
+    metadata: Record<string, unknown> | null;
+    createdAt: string;
+  }>;
+  notificationPreferences: Array<{
+    organizationId: string;
+    applicationWebsite: boolean;
+    interviewWebsite: boolean;
+    applicationEmail: boolean;
+    interviewEmail: boolean;
+  }>;
+}
+
 export const USER_AVATAR_SOURCES = ["NONE", "UPLOAD", "GRAVATAR"] as const;
 export type UserAvatarSource = (typeof USER_AVATAR_SOURCES)[number];
 

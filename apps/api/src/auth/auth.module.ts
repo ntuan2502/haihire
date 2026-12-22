@@ -1,6 +1,9 @@
 import { Global, Module, forwardRef } from "@nestjs/common";
+import { BullModule } from "@nestjs/bullmq";
 import { JwtModule } from "@nestjs/jwt";
 import { PassportModule } from "@nestjs/passport";
+import { ORPHAN_CLEANUP_QUEUE } from "../applications/orphan-cleanup.processor";
+import { AccountDsarService } from "./account-dsar.service";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { AuthActionTokenService } from "./auth-action-token.service";
@@ -19,6 +22,7 @@ import { env } from "../config/env";
   imports: [
     MinioModule,
     CommonModule,
+    BullModule.registerQueue({ name: ORPHAN_CLEANUP_QUEUE }),
     forwardRef(() => EmailModule),
     PassportModule.register({ defaultStrategy: "jwt" }),
     JwtModule.register({
@@ -33,6 +37,7 @@ import { env } from "../config/env";
   providers: [
     AuthService,
     AuthActionTokenService,
+    AccountDsarService,
     JwtStrategy,
     PermissionResolverService,
     RolesGuard,
@@ -41,6 +46,7 @@ import { env } from "../config/env";
   exports: [
     AuthService,
     AuthActionTokenService,
+    AccountDsarService,
     JwtModule,
     PassportModule,
     PermissionResolverService,

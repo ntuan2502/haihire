@@ -197,6 +197,10 @@ export const en: TranslationSchema = {
     CAPTCHA_REQUIRED: "Please complete the security verification challenge.",
     CAPTCHA_VERIFICATION_FAILED:
       "Security verification failed. Please try again.",
+    ACCOUNT_DELETE_ACTIVE_ORG_OWNER:
+      "Transfer ownership or delete your active workspaces ({activeOrganizationCount}) before deleting your account.",
+    ACCOUNT_DELETE_TRASH_ORG_CONFIRM_REQUIRED:
+      "Please confirm permanent deletion of your deleted workspaces ({softDeletedOrganizationCount}) before deleting your account.",
     ORG_MAX_OWNED_LIMIT_REACHED:
       "You have reached the maximum number of owned workspaces ({max}).",
     ORG_STORAGE_QUOTA_EXCEEDED:
@@ -2003,9 +2007,58 @@ export const en: TranslationSchema = {
         ACCOUNT_PROFILE_UPDATED: "Profile or preferences updated",
         ACCOUNT_PREFERENCES_UPDATED: "Language or timezone updated",
         ACCOUNT_AVATAR_UPDATED: "Profile avatar updated",
+        ACCOUNT_DATA_EXPORTED: "Personal data exported",
+        ACCOUNT_DELETED: "Account deletion requested",
       },
       statusSuccess: "Success",
       statusFailed: "Failed",
+    },
+    dataRetention: {
+      title: "Candidate Data Retention",
+      subtitle:
+        "Configure automatic deletion of rejected applications without talent pool consent.",
+      label: "Rejected application retention period",
+      hint: "Rejected applications without talent pool consent are automatically purged daily at {hour} UTC once past {days} days. Candidate profiles with no remaining applications are also removed.",
+      presetOption: "{days} days",
+      customLabel: "Custom days",
+      rangeHint: "Allowed range: {min} to {max} days (cannot be disabled).",
+      rangeError: "Enter a whole number between {min} and {max} days.",
+      ownerAdminOnlyHint:
+        "Only workspace owners and administrators can modify candidate data retention settings.",
+      saveSuccess: "Candidate data retention policy updated.",
+      saveError: "Failed to update data retention policy. Please try again.",
+    },
+    accountPrivacy: {
+      title: "Privacy & Personal Data",
+      subtitle:
+        "Export a machine-readable copy of your personal account data or permanently delete your account.",
+      exportTitle: "Export my data (JSON)",
+      exportDesc:
+        "Download your profile, workspace memberships, session history, security logs, and notification preferences. Password hashes and internal tokens are excluded.",
+      exportButton: "Download JSON",
+      exporting: "Exporting...",
+      exportSuccess: "Your account data export has been downloaded.",
+      exportError: "Failed to export account data. Please try again.",
+      deleteTitle: "Delete my account",
+      deleteDesc:
+        "Permanently erase your personal account and revoke all active sessions. Workspace audit logs are preserved with anonymized actor attribution.",
+      deleteButton: "Delete account",
+      deleteModalTitle: "Permanently delete your account?",
+      deleteModalDesc:
+        "This action is permanent and cannot be undone. Enter your current password to confirm account deletion.",
+      deletePasswordLabel: "Current password",
+      deletePasswordPlaceholder: "Enter your current password",
+      deletePasswordRequired: "Current password is required.",
+      deleteActiveOrgBlocker:
+        "You still own active workspaces. Transfer ownership or delete them before deleting your account.",
+      deleteTrashOrgWarning:
+        "You own workspaces currently in Deleted Organizations. Deleting your account will permanently erase those workspaces and their stored files.",
+      deleteTrashOrgConfirmLabel:
+        "I understand my deleted workspaces and their files will be permanently erased.",
+      deleteConfirmButton: "Permanently delete account",
+      deleting: "Deleting...",
+      deleteSuccess: "Your account has been permanently deleted.",
+      deleteError: "Unable to delete your account. Please try again.",
     },
     tabs: {
       general: "General",
@@ -2029,7 +2082,7 @@ export const en: TranslationSchema = {
     trash: {
       title: "Trash",
       retentionNotice:
-        "Deleted items remain available for self-service recovery for {days} days. After {days} days, self-service restore is locked and requires Support assistance.",
+        "Deleted items remain available for self-service recovery for {days} days. After {days} days, expired items are permanently erased by the daily cleanup job at {hour} UTC.",
       filterAll: "All",
       types: {
         job: "Job",
@@ -2046,6 +2099,16 @@ export const en: TranslationSchema = {
       restoring: "Restoring...",
       restoreSuccess: 'Restored "{title}" successfully.',
       restoreError: "Unable to restore this item. Please try again.",
+      permanentDeleteButton: "Delete permanently",
+      permanentDeleteTitle: "Permanently delete this item?",
+      permanentDeleteDesc:
+        '"{title}" will be permanently erased immediately, including linked activity records and unshared files. Email logs will be redacted.',
+      permanentDeleteNotice:
+        "This action bypasses the {days}-day recovery window and cannot be undone.",
+      permanentDeleteConfirm: "Delete permanently",
+      permanentDeleteSuccess: 'Permanently deleted "{title}".',
+      permanentDeleteError:
+        "Unable to permanently delete this item. Please try again.",
       loadError: "Failed to load trash items.",
       emptyTitle: "Trash is empty",
       emptyDesc:
@@ -2570,6 +2633,12 @@ export const en: TranslationSchema = {
         SOURCING_LINK_UPDATED: "Sourcing Link Updated",
         SOURCING_LINK_DELETED: "Sourcing Link Deleted",
         SOURCING_LINK_RESTORED: "Sourcing Link Restored",
+        JOB_PERMANENTLY_DELETED: "Job Permanently Deleted",
+        CANDIDATE_PERMANENTLY_DELETED: "Candidate Permanently Deleted",
+        APPLICATION_PERMANENTLY_DELETED: "Application Permanently Deleted",
+        INTERVIEW_PERMANENTLY_DELETED: "Interview Permanently Deleted",
+        SOURCING_LINK_PERMANENTLY_DELETED: "Sourcing Link Permanently Deleted",
+        ORG_PERMANENTLY_DELETED: "Organization Permanently Deleted",
       },
       verbLabels: {
         CREATE: "Created {resource}",

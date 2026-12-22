@@ -116,6 +116,7 @@ export function useUpdateMyOrgMutation() {
       data: {
         name?: string;
         slug?: string;
+        rejectedApplicationRetentionDays?: number;
       } & Partial<OrganizationLocalizationSettings>,
     ) => organizationsApi.updateMyOrg(data),
     onSuccess: (updatedOrg) => {

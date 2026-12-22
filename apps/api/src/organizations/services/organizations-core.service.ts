@@ -32,10 +32,10 @@ import {
   hasPermission,
   isWithinSoftDeleteRecoveryWindow,
   normalizeOrgLocalization,
+  Role,
   type CreateOrganizationSchema,
   type DeletedOrganizationItem,
   type OrganizationLocalizationSettings,
-  type Role,
   type UpdateOrganizationSchema,
 } from "@haihire/shared";
 import { OrganizationsAuditLogService } from "./organizations-audit-log.service";
@@ -645,9 +645,14 @@ export class OrganizationsCoreService {
       timeFormat?: string;
       nameDisplayOrder?: string;
       defaultCurrency?: string;
+      rejectedApplicationRetentionDays?: number;
     } = {};
     if (dto.name) updateData.name = dto.name.trim();
     if (normalizedSlug) updateData.slug = normalizedSlug;
+    if (dto.rejectedApplicationRetentionDays !== undefined) {
+      updateData.rejectedApplicationRetentionDays =
+        dto.rejectedApplicationRetentionDays;
+    }
 
     const localizationKeys = [
       "defaultLanguage",
@@ -684,6 +689,22 @@ export class OrganizationsCoreService {
             lockedBeforeOrg = latestOrg;
           }
 
+          if (dto.rejectedApplicationRetentionDays !== undefined) {
+            const isLockedOwner = lockedBeforeOrg.ownerId === userId;
+            if (!isLockedOwner) {
+              const member = await tx.organizationMember?.findFirst?.({
+                where: { organizationId: orgId, userId },
+                select: { role: true },
+              });
+              if (member?.role !== Role.ADMIN) {
+                throw new AppForbiddenException(
+                  APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+                  "Only organization owners and administrators can update candidate data retention settings.",
+                );
+              }
+            }
+          }
+
           if (normalizedSlug && normalizedSlug !== lockedBeforeOrg.slug) {
             const recoveryCutoff = getSoftDeleteRecoveryCutoff();
             const existing = await tx.organization.findFirst({
@@ -718,6 +739,81 @@ export class OrganizationsCoreService {
                 "Organization not found",
               );
             }
+
+            const targetLabel =
+              updateData.name ?? lockedBeforeOrg.name ?? orgId;
+            const coreFields = [
+              ...(updateData.name !== undefined ? ["name"] : []),
+              ...(updateData.slug !== undefined ? ["slug"] : []),
+              ...(updateData.rejectedApplicationRetentionDays !== undefined
+                ? ["rejectedApplicationRetentionDays"]
+                : []),
+            ];
+            const coreChanges =
+              coreFields.length > 0
+                ? computeAuditDiff(
+                    lockedBeforeOrg as unknown as Record<string, unknown>,
+                    {
+                      ...(updateData.name !== undefined
+                        ? { name: updateData.name }
+                        : {}),
+                      ...(updateData.slug !== undefined
+                        ? { slug: updateData.slug }
+                        : {}),
+                      ...(updateData.rejectedApplicationRetentionDays !==
+                      undefined
+                        ? {
+                            rejectedApplicationRetentionDays:
+                              updateData.rejectedApplicationRetentionDays,
+                          }
+                        : {}),
+                    },
+                    { fields: coreFields },
+                  )
+                : [];
+
+            if (coreChanges.length > 0) {
+              await this.auditLog?.logOrg(
+                orgId,
+                userId,
+                "ORG_UPDATED",
+                "ORGANIZATION",
+                Object.fromEntries(coreChanges.map((c) => [c.field, c.after])),
+                tx,
+                {
+                  targetId: orgId,
+                  targetLabel,
+                  changes: coreChanges,
+                  skipSse: true,
+                },
+              );
+              auditWritten = true;
+            }
+
+            if (Object.keys(localizationChanges).length > 0) {
+              const locDiffs = computeAuditDiff(
+                lockedBeforeOrg as unknown as Record<string, unknown>,
+                localizationChanges,
+                { fields: Object.keys(localizationChanges) },
+              );
+              if (locDiffs.length > 0) {
+                await this.auditLog?.logOrg(
+                  orgId,
+                  userId,
+                  "ORG_LOCALIZATION_UPDATED",
+                  "ORGANIZATION",
+                  localizationChanges,
+                  tx,
+                  {
+                    targetId: orgId,
+                    targetLabel,
+                    changes: locDiffs,
+                    skipSse: true,
+                  },
+                );
+                auditWritten = true;
+              }
+            }
           }
         });
       } catch (error: unknown) {
@@ -729,70 +825,6 @@ export class OrganizationsCoreService {
           );
         }
         throw error;
-      }
-
-      if (Object.keys(updateData).length > 0) {
-        const targetLabel = updateData.name ?? lockedBeforeOrg.name ?? orgId;
-        const coreFields = [
-          ...(updateData.name !== undefined ? ["name"] : []),
-          ...(updateData.slug !== undefined ? ["slug"] : []),
-        ];
-        const coreChanges =
-          coreFields.length > 0
-            ? computeAuditDiff(
-                lockedBeforeOrg as unknown as Record<string, unknown>,
-                {
-                  ...(updateData.name !== undefined
-                    ? { name: updateData.name }
-                    : {}),
-                  ...(updateData.slug !== undefined
-                    ? { slug: updateData.slug }
-                    : {}),
-                },
-                { fields: coreFields },
-              )
-            : [];
-
-        if (coreChanges.length > 0) {
-          await this.auditLog?.logOrg(
-            orgId,
-            userId,
-            "ORG_UPDATED",
-            "ORGANIZATION",
-            Object.fromEntries(coreChanges.map((c) => [c.field, c.after])),
-            undefined,
-            {
-              targetId: orgId,
-              targetLabel,
-              changes: coreChanges,
-            },
-          );
-          auditWritten = true;
-        }
-
-        if (Object.keys(localizationChanges).length > 0) {
-          const locDiffs = computeAuditDiff(
-            lockedBeforeOrg as unknown as Record<string, unknown>,
-            localizationChanges,
-            { fields: Object.keys(localizationChanges) },
-          );
-          if (locDiffs.length > 0) {
-            await this.auditLog?.logOrg(
-              orgId,
-              userId,
-              "ORG_LOCALIZATION_UPDATED",
-              "ORGANIZATION",
-              localizationChanges,
-              undefined,
-              {
-                targetId: orgId,
-                targetLabel,
-                changes: locDiffs,
-              },
-            );
-            auditWritten = true;
-          }
-        }
       }
     }
 

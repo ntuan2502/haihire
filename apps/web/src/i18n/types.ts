@@ -154,6 +154,8 @@ export interface TranslationSchema {
     AUTH_VERIFICATION_DAILY_LIMIT_REACHED: string;
     CAPTCHA_REQUIRED: string;
     CAPTCHA_VERIFICATION_FAILED: string;
+    ACCOUNT_DELETE_ACTIVE_ORG_OWNER: string;
+    ACCOUNT_DELETE_TRASH_ORG_CONFIRM_REQUIRED: string;
     ORG_MAX_OWNED_LIMIT_REACHED: string;
     ORG_STORAGE_QUOTA_EXCEEDED: string;
     ORG_INVITE_DAILY_LIMIT_REACHED: string;
@@ -1761,9 +1763,49 @@ export interface TranslationSchema {
         ACCOUNT_PROFILE_UPDATED: string;
         ACCOUNT_PREFERENCES_UPDATED: string;
         ACCOUNT_AVATAR_UPDATED: string;
+        ACCOUNT_DATA_EXPORTED: string;
+        ACCOUNT_DELETED: string;
       };
       statusSuccess: string;
       statusFailed: string;
+    };
+    dataRetention: {
+      title: string;
+      subtitle: string;
+      label: string;
+      hint: string;
+      presetOption: string;
+      customLabel: string;
+      rangeHint: string;
+      rangeError: string;
+      ownerAdminOnlyHint: string;
+      saveSuccess: string;
+      saveError: string;
+    };
+    accountPrivacy: {
+      title: string;
+      subtitle: string;
+      exportTitle: string;
+      exportDesc: string;
+      exportButton: string;
+      exporting: string;
+      exportSuccess: string;
+      exportError: string;
+      deleteTitle: string;
+      deleteDesc: string;
+      deleteButton: string;
+      deleteModalTitle: string;
+      deleteModalDesc: string;
+      deletePasswordLabel: string;
+      deletePasswordPlaceholder: string;
+      deletePasswordRequired: string;
+      deleteActiveOrgBlocker: string;
+      deleteTrashOrgWarning: string;
+      deleteTrashOrgConfirmLabel: string;
+      deleteConfirmButton: string;
+      deleting: string;
+      deleteSuccess: string;
+      deleteError: string;
     };
     tabs: {
       general: string;
@@ -1803,6 +1845,13 @@ export interface TranslationSchema {
       restoring: string;
       restoreSuccess: string;
       restoreError: string;
+      permanentDeleteButton: string;
+      permanentDeleteTitle: string;
+      permanentDeleteDesc: string;
+      permanentDeleteNotice: string;
+      permanentDeleteConfirm: string;
+      permanentDeleteSuccess: string;
+      permanentDeleteError: string;
       loadError: string;
       emptyTitle: string;
       emptyDesc: string;
@@ -2283,6 +2332,12 @@ export interface TranslationSchema {
         SOURCING_LINK_UPDATED: string;
         SOURCING_LINK_DELETED: string;
         SOURCING_LINK_RESTORED: string;
+        JOB_PERMANENTLY_DELETED: string;
+        CANDIDATE_PERMANENTLY_DELETED: string;
+        APPLICATION_PERMANENTLY_DELETED: string;
+        INTERVIEW_PERMANENTLY_DELETED: string;
+        SOURCING_LINK_PERMANENTLY_DELETED: string;
+        ORG_PERMANENTLY_DELETED: string;
       };
       verbLabels: {
         CREATE: string;

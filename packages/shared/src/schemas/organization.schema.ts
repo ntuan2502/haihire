@@ -5,6 +5,8 @@ import {
   ORG_SLUG_MAX_LENGTH,
   ORG_SLUG_MIN_LENGTH,
   ORG_SLUG_REGEX,
+  REJECTED_APPLICATION_RETENTION_MAX_DAYS,
+  REJECTED_APPLICATION_RETENTION_MIN_DAYS,
 } from "../constants";
 import {
   isValidIanaTimezone,
@@ -72,6 +74,12 @@ export const updateOrganizationSchema = z.object({
   timeFormat: z.enum(SUPPORTED_TIME_FORMATS).optional(),
   nameDisplayOrder: z.enum(SUPPORTED_NAME_DISPLAY_ORDERS).optional(),
   defaultCurrency: z.enum(SUPPORTED_CURRENCIES).optional(),
+  rejectedApplicationRetentionDays: z.coerce
+    .number()
+    .int()
+    .min(REJECTED_APPLICATION_RETENTION_MIN_DAYS)
+    .max(REJECTED_APPLICATION_RETENTION_MAX_DAYS)
+    .optional(),
 });
 
 export const updateMemberRoleSchema = z.object({

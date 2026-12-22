@@ -11,6 +11,8 @@ const {
   mockTrashData,
   mockUseTrashItems,
   mockRestoreMutateAsync,
+  mockPermanentDeleteMutateAsync,
+  mockAuthState,
   mockToastSuccess,
   mockToastError,
 } = vi.hoisted(() => ({
@@ -19,8 +21,17 @@ const {
   },
   mockUseTrashItems: vi.fn(),
   mockRestoreMutateAsync: vi.fn(),
+  mockPermanentDeleteMutateAsync: vi.fn(),
+  mockAuthState: {
+    user: { id: "user-1", role: "ADMIN", organizationId: "org-1" },
+    isOwner: true,
+  },
   mockToastSuccess: vi.fn(),
   mockToastError: vi.fn(),
+}));
+
+vi.mock("@/context/auth-context", () => ({
+  useAuth: () => mockAuthState,
 }));
 
 vi.mock("@/hooks/use-trash-queries", () => ({
@@ -28,6 +39,10 @@ vi.mock("@/hooks/use-trash-queries", () => ({
     mockUseTrashItems(type, options),
   useRestoreTrashItemMutation: () => ({
     mutateAsync: mockRestoreMutateAsync,
+    isPending: false,
+  }),
+  usePermanentDeleteTrashItemMutation: () => ({
+    mutateAsync: mockPermanentDeleteMutateAsync,
     isPending: false,
   }),
 }));
@@ -321,5 +336,184 @@ describe("TrashSettingsPage", () => {
     expect(
       screen.getByRole("link", { name: /Bảng điều khiển/i }),
     ).toHaveAttribute("href", "/dashboard");
+  });
+
+  it("shows permanent delete button only for OWNER/ADMIN and calls mutation after modal confirmation", async () => {
+    mockAuthState.user.role = "RECRUITER";
+    mockAuthState.isOwner = false;
+    const { unmount } = renderWithProviders(<TrashSettingsPage />);
+    expect(
+      screen.queryByRole("button", {
+        name: viLocale.settings.trash.permanentDeleteButton,
+      }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    mockAuthState.user.role = "ADMIN";
+    mockAuthState.isOwner = true;
+    mockPermanentDeleteMutateAsync.mockResolvedValue({
+      success: true,
+      entityType: "job",
+      id: "job-1",
+    });
+
+    renderWithProviders(<TrashSettingsPage />);
+    const deleteButtons = screen.getAllByRole("button", {
+      name: viLocale.settings.trash.permanentDeleteButton,
+    });
+    expect(deleteButtons).toHaveLength(2);
+
+    fireEvent.click(deleteButtons[0]);
+    expect(
+      screen.getByText(viLocale.settings.trash.permanentDeleteTitle),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: viLocale.settings.trash.permanentDeleteConfirm,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockPermanentDeleteMutateAsync).toHaveBeenCalledWith({
+        entityType: "job",
+        id: "job-1",
+      });
+    });
+    expect(mockToastSuccess).toHaveBeenCalled();
+  });
+
+  it("clamps page back to totalPages when a cascading deletion empties the current page", async () => {
+    const initialItems = mockTrashData.current!.items;
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      items: initialItems,
+      total: 25,
+      page: 1,
+      limit: 20,
+      totalPages: 2,
+    };
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: viLocale.common.next }));
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+      page: 2,
+      limit: 20,
+    });
+
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      items: [],
+      total: 15,
+      page: 2,
+      limit: 20,
+      totalPages: 1,
+    };
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+        page: 1,
+        limit: 20,
+      });
+    });
+  });
+
+  it("does not double-decrement page 3 to page 1 when deleting the sole item on page 3", async () => {
+    const singleItem = [mockTrashData.current!.items[0]!];
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      items: singleItem,
+      total: 41,
+      page: 1,
+      limit: 20,
+      totalPages: 3,
+    };
+    mockPermanentDeleteMutateAsync.mockResolvedValue({
+      success: true,
+      entityType: "job",
+      id: "job-1",
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    // Move to page 2, then simulate server response for page 2 and move to page 3
+    fireEvent.click(screen.getByRole("button", { name: viLocale.common.next }));
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      page: 2,
+    };
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: viLocale.common.next }));
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+      page: 3,
+      limit: 20,
+    });
+
+    // Simulate refetch shrinking totalPages from 3 -> 2 while mutation completes
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      items: [],
+      total: 40,
+      page: 3,
+      limit: 20,
+      totalPages: 2,
+    };
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: viLocale.settings.trash.permanentDeleteButton,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: viLocale.settings.trash.permanentDeleteConfirm,
+      }),
+    );
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mockPermanentDeleteMutateAsync).toHaveBeenCalled();
+      expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+        page: 2,
+        limit: 20,
+      });
+    });
   });
 });

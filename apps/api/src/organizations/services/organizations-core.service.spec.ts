@@ -1145,4 +1145,95 @@ describe("OrganizationsCoreService", () => {
       );
     });
   });
+
+  describe("rejectedApplicationRetentionDays", () => {
+    it("allows OWNER and ADMIN to update retention days and records audit diff", async () => {
+      organizationTable.store[0].rejectedApplicationRetentionDays = 30;
+      const logOrg = vi.fn().mockResolvedValue(undefined);
+      const auditedService = new OrganizationsCoreService(mockPrisma, {
+        logOrg,
+      } as unknown as OrganizationsAuditLogService);
+
+      const ownerUpdated = await auditedService.updateMyOrg("user-owner", {
+        rejectedApplicationRetentionDays: 60,
+      });
+      expect(ownerUpdated?.rejectedApplicationRetentionDays).toBe(60);
+      expect(logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "user-owner",
+        "ORG_UPDATED",
+        "ORGANIZATION",
+        { rejectedApplicationRetentionDays: 60 },
+        expect.anything(),
+        expect.objectContaining({
+          targetId: "org-1",
+          skipSse: true,
+          changes: [
+            expect.objectContaining({
+              field: "rejectedApplicationRetentionDays",
+              before: 30,
+              after: 60,
+            }),
+          ],
+        }),
+      );
+
+      const adminUpdated = await auditedService.updateMyOrg("user-admin", {
+        rejectedApplicationRetentionDays: 90,
+      });
+      expect(adminUpdated?.rejectedApplicationRetentionDays).toBe(90);
+
+      // Audit failure rolls back retention policy update atomically
+      logOrg.mockRejectedValueOnce(new Error("Audit insert failed"));
+      await expect(
+        auditedService.updateMyOrg("user-owner", {
+          rejectedApplicationRetentionDays: 120,
+        }),
+      ).rejects.toThrow("Audit insert failed");
+      expect(
+        organizationTable.store.find((o) => o.id === "org-1")
+          ?.rejectedApplicationRetentionDays,
+      ).toBe(90);
+    });
+
+    it("rejects non-OWNER/non-ADMIN roles trying to update retention days", async () => {
+      organizationMemberTable.store.push({
+        id: "mem-recruiter",
+        organizationId: "org-1",
+        userId: "user-recruiter",
+        role: "RECRUITER",
+      });
+      userTable.store.push({
+        id: "user-recruiter",
+        email: "recruiter@acme.com",
+        name: "Acme Recruiter",
+        role: "RECRUITER",
+        organizationId: "org-1",
+      });
+      const rolePermissionTable = createMockTable([
+        {
+          id: "perm-1",
+          organizationId: "org-1",
+          role: "RECRUITER",
+          permission: "org:update",
+          granted: true,
+        },
+      ]);
+      const dbWithPerm = createMockPrismaService({
+        user: userTable,
+        organization: organizationTable,
+        organizationMember: organizationMemberTable,
+        organizationRolePermission: rolePermissionTable,
+      }) as unknown as PrismaService;
+      const permService = new OrganizationsCoreService(dbWithPerm);
+
+      await expect(
+        permService.updateMyOrg("user-recruiter", {
+          rejectedApplicationRetentionDays: 45,
+        }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+      });
+    });
+  });
 });

@@ -98,6 +98,24 @@ describe("AbuseGuardService", () => {
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
+  it("still locks user row FOR UPDATE when tx is provided even if MAX_OWNED_ORGS_PER_USER is 0", async () => {
+    env.MAX_OWNED_ORGS_PER_USER = 0;
+    const { service, orgCount } = createService();
+    const txQueryRaw = vi.fn().mockResolvedValue([]);
+    const tx = {
+      $queryRaw: txQueryRaw,
+      organization: { count: orgCount },
+    } as unknown as PrismaService;
+
+    await expect(
+      service.assertCanCreateOrganization("user-1", tx, {
+        skipEmailVerificationCheck: true,
+      }),
+    ).resolves.toBeUndefined();
+    expect(txQueryRaw).toHaveBeenCalledTimes(1);
+    expect(orgCount).not.toHaveBeenCalled();
+  });
+
   it("rejects uploads exceeding MAX_ORG_STORAGE_MB with 413 ORG_STORAGE_QUOTA_EXCEEDED", async () => {
     const { service, minio } = createService();
     (minio.getTenantUsageBytes as ReturnType<typeof vi.fn>).mockResolvedValue(

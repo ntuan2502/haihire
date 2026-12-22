@@ -43,6 +43,7 @@ export interface Organization {
   timeFormat?: TimeFormat;
   nameDisplayOrder?: NameDisplayOrder;
   defaultCurrency?: CurrencyCode;
+  rejectedApplicationRetentionDays?: number;
   createdAt: string;
 }
 

@@ -42,6 +42,7 @@ import { toast } from "@/lib/toast";
 import { OnboardingSelectView } from "@/components/auth/onboarding/onboarding-select-view";
 import { OnboardingCreateView } from "@/components/auth/onboarding/onboarding-create-view";
 import { DeletedOrganizationsCard } from "@/components/settings/account/deleted-organizations-card";
+import { AccountDataPrivacyCard } from "@/components/settings/account/account-data-privacy-card";
 
 type OnboardingMode = "select" | "create" | "join";
 
@@ -475,6 +476,7 @@ function OnboardingContent() {
       )}
 
       <DeletedOrganizationsCard redirectToDashboard className="mt-6" />
+      <AccountDataPrivacyCard className="mt-6" />
     </div>
   );
 }

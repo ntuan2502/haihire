@@ -91,6 +91,12 @@ export interface RestoreTrashResult {
   id: string;
 }
 
+export interface PermanentDeleteTrashResult {
+  success: boolean;
+  entityType: TrashEntityType;
+  id: string;
+}
+
 export const restoreOrganizationSchema = z
   .object({
     newSlug: z

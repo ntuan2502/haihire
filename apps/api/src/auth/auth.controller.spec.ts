@@ -553,4 +553,86 @@ describe("AuthController", () => {
       expect(resendResult).toEqual({ sent: true, alreadyVerified: false });
     });
   });
+
+  describe("DSAR self-service endpoints (Wave 2)", () => {
+    it("exportMyData sets no-store download headers and delegates to AccountDsarService", async () => {
+      const mockDsar = {
+        exportMyData: vi.fn().mockResolvedValue({
+          exportedAt: "2026-12-22T00:00:00.000Z",
+          schemaVersion: "1.0",
+          user: { id: "u-1", email: "a@b.com" },
+        }),
+        deleteMyAccount: vi.fn(),
+      };
+      const resWithHeaders = {
+        cookie: vi.fn(),
+        setHeader: vi.fn(),
+      };
+      const dsarController = new AuthController(
+        mockAuthService as unknown as AuthService,
+        undefined,
+        undefined,
+        undefined,
+        mockDsar as never,
+      );
+
+      const result = await dsarController.exportMyData(
+        { user: { id: "u-1" } },
+        resWithHeaders as unknown as Response,
+      );
+      expect(mockDsar.exportMyData).toHaveBeenCalledWith("u-1");
+      expect(resWithHeaders.setHeader).toHaveBeenCalledWith(
+        "Cache-Control",
+        "no-store",
+      );
+      expect(resWithHeaders.setHeader).toHaveBeenCalledWith(
+        "Content-Disposition",
+        'attachment; filename="haihire-account-export.json"',
+      );
+      expect(result).toMatchObject({ schemaVersion: "1.0" });
+    });
+
+    it("deleteMyAccount delegates to AccountDsarService and clears all auth cookies", async () => {
+      const mockDsar = {
+        exportMyData: vi.fn(),
+        deleteMyAccount: vi.fn().mockResolvedValue({
+          success: true,
+          purgedOrganizationsCount: 1,
+        }),
+      };
+      const dsarController = new AuthController(
+        mockAuthService as unknown as AuthService,
+        undefined,
+        undefined,
+        undefined,
+        mockDsar as never,
+      );
+
+      const result = await dsarController.deleteMyAccount(
+        { user: { id: "u-1" } },
+        { password: "Password123!", purgeSoftDeletedOrganizations: true },
+        mockResponse as unknown as Response,
+      );
+      expect(mockDsar.deleteMyAccount).toHaveBeenCalledWith("u-1", {
+        password: "Password123!",
+        purgeSoftDeletedOrganizations: true,
+      });
+      expect(mockResponse.cookie).toHaveBeenCalledWith(
+        "haihire_token",
+        "",
+        expect.objectContaining({ maxAge: 0, httpOnly: true }),
+      );
+      expect(mockResponse.cookie).toHaveBeenCalledWith(
+        "haihire_refresh_token",
+        "",
+        expect.objectContaining({ maxAge: 0, httpOnly: true }),
+      );
+      expect(mockResponse.cookie).toHaveBeenCalledWith(
+        "haihire_has_org",
+        "",
+        expect.objectContaining({ maxAge: 0, httpOnly: false }),
+      );
+      expect(result).toEqual({ success: true, purgedOrganizationsCount: 1 });
+    });
+  });
 });

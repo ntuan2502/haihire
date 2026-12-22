@@ -43,6 +43,8 @@ import {
   resetPasswordSchema,
   verifyEmailSchema,
   publicApplySchema,
+  deleteAccountSchema,
+  updateOrganizationSchema,
 } from "../index";
 
 describe("@haihire/shared Contracts", () => {
@@ -585,6 +587,59 @@ describe("@haihire/shared Contracts", () => {
       expect(
         applyParsed.success ? applyParsed.data.captchaToken : "FAIL",
       ).toBeUndefined();
+    });
+
+    it("validates Wave 2 compliance schemas (retention days & account deletion)", () => {
+      expect(
+        updateOrganizationSchema.safeParse({
+          rejectedApplicationRetentionDays: 30,
+        }).success,
+      ).toBe(true);
+      const coerced = updateOrganizationSchema.safeParse({
+        rejectedApplicationRetentionDays: "60",
+      });
+      expect(coerced.success).toBe(true);
+      expect(
+        coerced.success ? coerced.data.rejectedApplicationRetentionDays : -1,
+      ).toBe(60);
+      expect(
+        updateOrganizationSchema.safeParse({
+          rejectedApplicationRetentionDays: 6,
+        }).success,
+      ).toBe(false);
+      expect(
+        updateOrganizationSchema.safeParse({
+          rejectedApplicationRetentionDays: 366,
+        }).success,
+      ).toBe(false);
+      expect(
+        updateOrganizationSchema.safeParse({
+          rejectedApplicationRetentionDays: 30.5,
+        }).success,
+      ).toBe(false);
+
+      expect(deleteAccountSchema.safeParse({ password: "" }).success).toBe(
+        false,
+      );
+      const delDefault = deleteAccountSchema.safeParse({
+        password: "MyPassword123!",
+      });
+      expect(delDefault.success).toBe(true);
+      expect(
+        delDefault.success
+          ? delDefault.data.purgeSoftDeletedOrganizations
+          : null,
+      ).toBe(false);
+      const delConfirmed = deleteAccountSchema.safeParse({
+        password: "MyPassword123!",
+        purgeSoftDeletedOrganizations: true,
+      });
+      expect(delConfirmed.success).toBe(true);
+      expect(
+        delConfirmed.success
+          ? delConfirmed.data.purgeSoftDeletedOrganizations
+          : null,
+      ).toBe(true);
     });
   });
 });

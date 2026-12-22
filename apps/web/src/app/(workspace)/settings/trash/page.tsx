@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertCircle, Info, RotateCcw, Trash2, User } from "lucide-react";
 import {
+  PERMANENT_PURGE_HOUR_LABEL,
   SOFT_DELETE_RECOVERY_DAYS,
   TRASH_ENTITY_TYPES,
   TRASH_EXPIRING_SOON_DAYS,
@@ -11,8 +12,10 @@ import {
 } from "@haihire/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { useLocalization } from "@/components/providers";
+import { useAuth } from "@/context/auth-context";
 import {
   AppButton,
+  ConfirmDestructiveModal,
   CustomSelect,
   DEFAULT_PAGE_SIZE,
   LoadingSpinner,
@@ -28,6 +31,7 @@ import {
   InterviewRoundBadge,
 } from "@/components/interviews/shared";
 import {
+  usePermanentDeleteTrashItemMutation,
   useRestoreTrashItemMutation,
   useTrashItems,
 } from "@/hooks/use-queries";
@@ -56,18 +60,40 @@ const PARENT_TYPE_LABELS: Record<
 export default function TrashSettingsPage() {
   const { t } = useI18n();
   const { localization } = useLocalization();
+  const { user, isOwner } = useAuth();
+  const canPermanentDelete = Boolean(isOwner || user?.role === "ADMIN");
   const [selectedType, setSelectedType] = useState<"all" | TrashEntityType>(
     "all",
   );
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [restoringKey, setRestoringKey] = useState<string | null>(null);
+  const [itemToPurge, setItemToPurge] = useState<TrashItem | null>(null);
 
   const { data, isLoading, isError, isPlaceholderData } = useTrashItems(
     selectedType,
     { page, limit: pageSize },
   );
   const restoreMutation = useRestoreTrashItemMutation();
+  const permanentDeleteMutation = usePermanentDeleteTrashItemMutation();
+
+  const serverTotalItems =
+    data?.total ??
+    (selectedType === "all"
+      ? (data?.allowedTypes ?? []).reduce(
+          (sum, type) => sum + (data?.counts?.[type] ?? 0),
+          0,
+        )
+      : (data?.counts?.[selectedType] ?? data?.items?.length ?? 0));
+  const serverTotalPages =
+    data?.totalPages ?? Math.max(1, Math.ceil(serverTotalItems / pageSize));
+
+  useEffect(() => {
+    if (!data || isPlaceholderData) return;
+    if (page > serverTotalPages) {
+      setPage(Math.max(1, serverTotalPages));
+    }
+  }, [data, isPlaceholderData, page, serverTotalPages]);
 
   const handleTypeChange = (nextType: "all" | TrashEntityType) => {
     setSelectedType(nextType);
@@ -82,14 +108,30 @@ export default function TrashSettingsPage() {
         entityType: item.entityType,
         id: item.id,
       });
-      if ((data?.items?.length ?? 0) === 1 && page > 1) {
-        setPage((prev) => Math.max(1, prev - 1));
-      }
       toast.success(t("settings.trash.restoreSuccess", { title: item.title }));
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "settings.trash.restoreError"));
     } finally {
       setRestoringKey((prev) => (prev === key ? null : prev));
+    }
+  };
+
+  const handleConfirmPermanentDelete = async () => {
+    if (!itemToPurge) return;
+    const target = itemToPurge;
+    try {
+      await permanentDeleteMutation.mutateAsync({
+        entityType: target.entityType,
+        id: target.id,
+      });
+      setItemToPurge(null);
+      toast.success(
+        t("settings.trash.permanentDeleteSuccess", { title: target.title }),
+      );
+    } catch (err: unknown) {
+      toast.error(
+        getApiErrorMessage(err, t, "settings.trash.permanentDeleteError"),
+      );
     }
   };
 
@@ -138,6 +180,7 @@ export default function TrashSettingsPage() {
         <span>
           {t("settings.trash.retentionNotice", {
             days: SOFT_DELETE_RECOVERY_DAYS,
+            hour: PERMANENT_PURGE_HOUR_LABEL,
           })}
         </span>
       </div>
@@ -299,12 +342,16 @@ export default function TrashSettingsPage() {
                     )}
                   </div>
 
-                  <div className="flex justify-end pt-2 border-t border-border/60 lg:border-t-0 lg:pt-0 shrink-0">
+                  <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-border/60 lg:border-t-0 lg:pt-0 shrink-0">
                     <AppButton
                       type="button"
                       variant="outline"
                       icon={RotateCcw}
-                      disabled={isBlocked || restoreMutation.isPending}
+                      disabled={
+                        isBlocked ||
+                        restoreMutation.isPending ||
+                        permanentDeleteMutation.isPending
+                      }
                       pending={isRestoring}
                       title={blockedMessage ?? undefined}
                       onClick={() => void handleRestore(item)}
@@ -313,6 +360,20 @@ export default function TrashSettingsPage() {
                         ? t("settings.trash.restoring")
                         : t("settings.trash.restoreButton")}
                     </AppButton>
+                    {canPermanentDelete && (
+                      <AppButton
+                        type="button"
+                        variant="destructive"
+                        icon={Trash2}
+                        disabled={
+                          restoreMutation.isPending ||
+                          permanentDeleteMutation.isPending
+                        }
+                        onClick={() => setItemToPurge(item)}
+                      >
+                        {t("settings.trash.permanentDeleteButton")}
+                      </AppButton>
+                    )}
                   </div>
                 </div>
               );
@@ -348,6 +409,23 @@ export default function TrashSettingsPage() {
           />
         </div>
       )}
+
+      <ConfirmDestructiveModal
+        isOpen={Boolean(itemToPurge)}
+        onClose={() => setItemToPurge(null)}
+        onConfirm={handleConfirmPermanentDelete}
+        title={t("settings.trash.permanentDeleteTitle")}
+        description={t("settings.trash.permanentDeleteDesc", {
+          title: itemToPurge?.title ?? "",
+        })}
+        notice={t("settings.trash.permanentDeleteNotice", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        })}
+        confirmButtonLabel={t("settings.trash.permanentDeleteConfirm")}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={permanentDeleteMutation.isPending}
+        variant="danger"
+      />
     </div>
   );
 }

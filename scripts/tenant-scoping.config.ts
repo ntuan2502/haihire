@@ -71,4 +71,8 @@ export const SAFE_QUERY_PATTERNS: RegExp[] = [
   // Scheduled cross-org system maintenance retention sweeps guarded by withSystemRlsBypass
   /purgeExpiredOrgLogs/,
   /purgeExpiredOperationalData/,
+  /runScheduledPermanentPurgeSweep/,
+  /purgeExpiredRejectedApplications/,
+  /purgeExpiredTrashRecords/,
+  /purgeOrganizationPermanently/,
 ];

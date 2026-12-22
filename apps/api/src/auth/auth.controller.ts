@@ -23,6 +23,7 @@ import { SkipThrottle, Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 import { AuthService } from "./auth.service";
 import { AuthActionTokenService } from "./auth-action-token.service";
+import { AccountDsarService } from "./account-dsar.service";
 import { UserSecurityService } from "./user-security.service";
 import { SecurityLogsQueryDto } from "./dto/security-logs-query.dto";
 import {
@@ -39,19 +40,24 @@ import { OptionalJwtAuthGuard } from "./optional-jwt-auth.guard";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import { optionalQueryString } from "../common/query-schemas";
 import { env } from "../config/env";
-import { AppUnauthorizedException } from "../common/app-exception";
+import {
+  AppServiceUnavailableException,
+  AppUnauthorizedException,
+} from "../common/app-exception";
 import { CaptchaService, extractRequestIp } from "../common/captcha.service";
 import { avatarFileFilter } from "../common/upload-utils";
 import {
   APP_ERROR_CODES,
   MAX_USER_AVATAR_SIZE_BYTES,
   Role,
+  deleteAccountSchema,
   forgotPasswordSchema,
   registerSchema,
   resetPasswordSchema,
   updateUserAvatarSourceSchema,
   updateUserProfileSchema,
   verifyEmailSchema,
+  type DeleteAccountSchema,
   type ForgotPasswordSchema,
   type PublicAuthConfig,
   type RegisterSchema,
@@ -75,6 +81,9 @@ export class AuthController {
     @Optional()
     @Inject(CaptchaService)
     private readonly captchaService?: CaptchaService,
+    @Optional()
+    @Inject(AccountDsarService)
+    private readonly accountDsar?: AccountDsarService,
   ) {}
 
   @SkipThrottle()
@@ -443,6 +452,51 @@ export class AuthController {
     },
   ) {
     return this.authService.getMyPermissions(req.user);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({
+    default: { limit: env.NODE_ENV === "production" ? 5 : 50, ttl: 60000 },
+  })
+  @Get("me/export")
+  async exportMyData(
+    @Request() req: { user: { id: string } },
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    if (!this.accountDsar) {
+      throw new AppServiceUnavailableException(
+        APP_ERROR_CODES.GENERIC_ERROR,
+        "Account data export service is unavailable.",
+      );
+    }
+    res?.setHeader("Cache-Control", "no-store");
+    res?.setHeader(
+      "Content-Disposition",
+      'attachment; filename="haihire-account-export.json"',
+    );
+    return this.accountDsar.exportMyData(req.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({
+    default: { limit: env.NODE_ENV === "production" ? 5 : 50, ttl: 60000 },
+  })
+  @Delete("me")
+  @HttpCode(HttpStatus.OK)
+  async deleteMyAccount(
+    @Request() req: { user: { id: string } },
+    @Body(DtoPipe(deleteAccountSchema)) dto: DeleteAccountSchema,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (!this.accountDsar) {
+      throw new AppServiceUnavailableException(
+        APP_ERROR_CODES.GENERIC_ERROR,
+        "Account deletion service is unavailable.",
+      );
+    }
+    const result = await this.accountDsar.deleteMyAccount(req.user.id, dto);
+    clearAuthCookies(res);
+    return result;
   }
 
   @UseGuards(JwtAuthGuard)

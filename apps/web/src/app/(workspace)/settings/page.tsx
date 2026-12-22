@@ -4,6 +4,7 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { OrgLogoCard } from "@/components/settings/general/org-logo-card";
 import { OrgCareersPortalCard } from "@/components/settings/general/org-careers-portal-card";
+import { OrgDataRetentionCard } from "@/components/settings/general/org-data-retention-card";
 import { OrgDangerZoneCard } from "@/components/settings/general/org-danger-zone-card";
 import {
   FormActionBar,
@@ -328,6 +329,13 @@ export default function GeneralSettingsPage() {
           <OrgCareersPortalCard
             displayHost={displayHost}
             orgSlug={persistedOrgSlug}
+          />
+
+          <OrgDataRetentionCard
+            savedOrg={savedOrg}
+            canEditRetention={isOwner || user?.role === "ADMIN"}
+            isOrgLoading={isOrgLoading}
+            onOrgUpdated={updateUserOrg}
           />
 
           <OrgDangerZoneCard

@@ -12,6 +12,10 @@ import {
   OUTBOX_RELAY_DLQ,
   OUTBOX_RELAY_QUEUE,
 } from "../events/outbox-relay.processor";
+import {
+  PERMANENT_PURGE_DLQ,
+  PERMANENT_PURGE_QUEUE,
+} from "../trash/permanent-purge.processor";
 import { MetricsService } from "./metrics.service";
 
 @Module({
@@ -25,6 +29,8 @@ import { MetricsService } from "./metrics.service";
       { name: AUDIT_LOG_RETENTION_DLQ },
       { name: OUTBOX_RELAY_QUEUE },
       { name: OUTBOX_RELAY_DLQ },
+      { name: PERMANENT_PURGE_QUEUE },
+      { name: PERMANENT_PURGE_DLQ },
     ),
   ],
   providers: [MetricsService],

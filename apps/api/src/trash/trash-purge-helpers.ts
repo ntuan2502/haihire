@@ -297,6 +297,8 @@ export async function dereferenceS3ObjectsSafely(params: {
         }
       }
 
+      const safeTenant = organizationId.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      const tenantPrefix = `tenants/${safeTenant}/`;
       const candidatesToDelete: string[] = [];
       for (const url of uniqueUrls) {
         let objectName = "";
@@ -305,7 +307,13 @@ export async function dereferenceS3ObjectsSafely(params: {
         } catch {
           continue;
         }
-        if (!objectName || !objectName.startsWith("tenants/")) continue;
+        if (
+          !safeTenant ||
+          !objectName ||
+          !objectName.startsWith(tenantPrefix)
+        ) {
+          continue;
+        }
 
         const stillReferenced =
           activeScreeningKeys.has(objectName) ||

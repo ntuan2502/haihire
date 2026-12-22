@@ -434,4 +434,86 @@ describe("TrashSettingsPage", () => {
       });
     });
   });
+
+  it("does not double-decrement page 3 to page 1 when deleting the sole item on page 3", async () => {
+    const singleItem = [mockTrashData.current!.items[0]!];
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      items: singleItem,
+      total: 41,
+      page: 1,
+      limit: 20,
+      totalPages: 3,
+    };
+    mockPermanentDeleteMutateAsync.mockResolvedValue({
+      success: true,
+      entityType: "job",
+      id: "job-1",
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    // Move to page 2, then simulate server response for page 2 and move to page 3
+    fireEvent.click(screen.getByRole("button", { name: viLocale.common.next }));
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      page: 2,
+    };
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: viLocale.common.next }));
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+      page: 3,
+      limit: 20,
+    });
+
+    // Simulate refetch shrinking totalPages from 3 -> 2 while mutation completes
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      items: [],
+      total: 40,
+      page: 3,
+      limit: 20,
+      totalPages: 2,
+    };
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: viLocale.settings.trash.permanentDeleteButton,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: viLocale.settings.trash.permanentDeleteConfirm,
+      }),
+    );
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mockPermanentDeleteMutateAsync).toHaveBeenCalled();
+      expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+        page: 2,
+        limit: 20,
+      });
+    });
+  });
 });

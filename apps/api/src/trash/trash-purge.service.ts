@@ -102,8 +102,24 @@ export class TrashPurgeService {
     actorId: string,
     reason: string,
     txOverride?: PrismaService,
-  ): Promise<void> {
-    const executeDelete = async (tx: PrismaService) => {
+    expectedDeletedBefore?: Date,
+  ): Promise<boolean> {
+    const executeDelete = async (tx: PrismaService): Promise<boolean> => {
+      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+        await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${orgId} FOR UPDATE`;
+      }
+      if (expectedDeletedBefore) {
+        const stillExpired = await tx.organization.findFirst({
+          where: {
+            id: orgId,
+            deletedAt: { lt: expectedDeletedBefore },
+          },
+          select: { id: true },
+        });
+        if (!stillExpired) {
+          return false;
+        }
+      }
       if (typeof tx.emailLog?.deleteMany === "function") {
         await tx.emailLog.deleteMany({ where: { organizationId: orgId } });
       }
@@ -128,11 +144,11 @@ export class TrashPurgeService {
         });
       }
       await tx.organization.delete({ where: { id: orgId } });
+      return true;
     };
 
     if (txOverride) {
-      await executeDelete(txOverride);
-      return;
+      return executeDelete(txOverride);
     }
 
     const runWithBypass =
@@ -142,7 +158,10 @@ export class TrashPurgeService {
         : <T>(fn: (db: PrismaService) => Promise<T>) =>
             runInTransaction(this.prisma, fn);
 
-    await runWithBypass(async (tx) => executeDelete(tx));
+    const purged = await runWithBypass(async (tx) => executeDelete(tx));
+    if (!purged) {
+      return false;
+    }
 
     if (typeof this.minioService?.deleteTenantPrefix === "function") {
       try {
@@ -153,6 +172,7 @@ export class TrashPurgeService {
         );
       }
     }
+    return true;
   }
 
   async permanentlyDeleteTrashItem(
@@ -396,12 +416,46 @@ export class TrashPurgeService {
           ),
         async (batch) => {
           for (const app of batch) {
-            const purged = await runWithBypass((db) =>
-              purgeApplicationUnit(db, org.id, app.id, now, bucketName, {
+            const purged = await runWithBypass(async (db) => {
+              if (
+                typeof (db as { $queryRaw?: unknown }).$queryRaw === "function"
+              ) {
+                await db.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${org.id} FOR SHARE`;
+              }
+              const liveOrg = await db.organization.findFirst({
+                where: { id: org.id, deletedAt: null },
+                select: { rejectedApplicationRetentionDays: true },
+              });
+              if (!liveOrg) {
+                return {
+                  purged: false,
+                  candidatePurged: false,
+                  s3Urls: [] as string[],
+                };
+              }
+              const liveRetentionDays =
+                typeof liveOrg.rejectedApplicationRetentionDays === "number" &&
+                liveOrg.rejectedApplicationRetentionDays >=
+                  REJECTED_APPLICATION_RETENTION_MIN_DAYS
+                  ? liveOrg.rejectedApplicationRetentionDays
+                  : REJECTED_APPLICATION_RETENTION_DEFAULT_DAYS;
+              const liveCutoff = new Date(
+                now.getTime() - liveRetentionDays * DAY_MS,
+              );
+              const liveEligibilityWhere = {
+                stage: "REJECTED" as const,
+                talentPoolConsent: false,
+                deletedAt: null,
+                OR: [
+                  { rejectedAt: { lt: liveCutoff } },
+                  { rejectedAt: null, updatedAt: { lt: liveCutoff } },
+                ],
+              };
+              return purgeApplicationUnit(db, org.id, app.id, now, bucketName, {
                 pruneOrphanCandidate: true,
-                eligibilityWhere: rejectedEligibilityWhere,
-              }),
-            );
+                eligibilityWhere: liveEligibilityWhere,
+              });
+            });
             if (!purged.purged) continue;
             result.rejectedApplicationsPurged += 1;
             if (purged.candidatePurged) result.orphanCandidatesPurged += 1;
@@ -588,12 +642,16 @@ export class TrashPurgeService {
         ),
       async (batch) => {
         for (const org of batch) {
-          await this.purgeOrganizationPermanently(
+          const purged = await this.purgeOrganizationPermanently(
             org.id,
             "SYSTEM",
             "expired-30d-trash",
+            undefined,
+            trashCutoff,
           );
-          result.expiredOrganizationsPurged += 1;
+          if (purged) {
+            result.expiredOrganizationsPurged += 1;
+          }
         }
       },
     );

@@ -306,4 +306,44 @@ describe("AccountDsarService", () => {
     expect(preservedAudit?.actorEmailSnapshot).toBeNull();
     expect(userTable.store).toHaveLength(0);
   });
+
+  it("queues the replacement avatarObjectKey written before acquiring the FOR UPDATE user lock", async () => {
+    let swapped = false;
+    vi.spyOn(mockPrisma.user, "findUnique").mockImplementation((async (
+      args:
+        | {
+            where?: { id?: string };
+            select?: { avatarObjectKey?: boolean; password?: boolean };
+          }
+        | undefined,
+    ) => {
+      if (
+        !swapped &&
+        args?.select?.avatarObjectKey &&
+        !args?.select?.password
+      ) {
+        // Simulate concurrent avatar upload committing before the FOR UPDATE read
+        swapped = true;
+        return {
+          avatarObjectKey: "users/user-1/replacement-avatar.png",
+        };
+      }
+      return userTable.store.find((u) => u.id === args?.where?.id) ?? null;
+    }) as never);
+
+    const res = await service.deleteMyAccount("user-1", {
+      password: passwordPlain,
+      purgeSoftDeletedOrganizations: false,
+    });
+
+    expect(res).toEqual({ success: true, purgedOrganizationsCount: 0 });
+    expect(queueAdd).toHaveBeenCalledWith(
+      "cleanup",
+      expect.objectContaining({
+        objectName: "users/user-1/replacement-avatar.png",
+        reason: "account-deletion-avatar-cleanup",
+      }),
+      expect.any(Object),
+    );
+  });
 });

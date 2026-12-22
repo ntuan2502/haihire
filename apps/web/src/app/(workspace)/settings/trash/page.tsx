@@ -108,9 +108,6 @@ export default function TrashSettingsPage() {
         entityType: item.entityType,
         id: item.id,
       });
-      if ((data?.items?.length ?? 0) === 1 && page > 1) {
-        setPage((prev) => Math.max(1, prev - 1));
-      }
       toast.success(t("settings.trash.restoreSuccess", { title: item.title }));
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "settings.trash.restoreError"));
@@ -127,9 +124,6 @@ export default function TrashSettingsPage() {
         entityType: target.entityType,
         id: target.id,
       });
-      if ((data?.items?.length ?? 0) === 1 && page > 1) {
-        setPage((prev) => Math.max(1, prev - 1));
-      }
       setItemToPurge(null);
       toast.success(
         t("settings.trash.permanentDeleteSuccess", { title: target.title }),

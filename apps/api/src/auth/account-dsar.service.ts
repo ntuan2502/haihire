@@ -346,92 +346,101 @@ export class AccountDsarService {
     const runWithBypass = this.getSystemBypassRunner();
     const now = toInstant();
 
-    const purgedOrgIds = await runWithBypass(async (tx) => {
-      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
-        await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
-      }
+    const { deletedOrgIds: purgedOrgIds, avatarObjectKey } =
+      await runWithBypass(async (tx) => {
+        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+          await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
+        }
 
-      const ownedOrgs = await tx.organization.findMany({
-        where: { ownerId: userId },
-        select: { id: true, deletedAt: true },
+        const lockedUser = await tx.user.findUnique({
+          where: { id: userId },
+          select: { avatarObjectKey: true },
+        });
+
+        const ownedOrgs = await tx.organization.findMany({
+          where: { ownerId: userId },
+          select: { id: true, deletedAt: true },
+        });
+
+        const activeOwned = ownedOrgs.filter((org) => !org.deletedAt);
+        if (activeOwned.length > 0) {
+          throw new AppConflictException(
+            APP_ERROR_CODES.ACCOUNT_DELETE_ACTIVE_ORG_OWNER,
+            "Transfer ownership or delete your active organizations before deleting your account.",
+            { activeOrganizationCount: activeOwned.length },
+          );
+        }
+
+        const softDeletedOwned = ownedOrgs.filter((org) =>
+          Boolean(org.deletedAt),
+        );
+        if (softDeletedOwned.length > 0 && !dto.purgeSoftDeletedOrganizations) {
+          throw new AppConflictException(
+            APP_ERROR_CODES.ACCOUNT_DELETE_TRASH_ORG_CONFIRM_REQUIRED,
+            "Confirm permanent deletion of your deleted organizations before deleting your account.",
+            { softDeletedOrganizationCount: softDeletedOwned.length },
+          );
+        }
+
+        const deletedOrgIds: string[] = [];
+        for (const org of softDeletedOwned) {
+          if (typeof tx.emailLog?.deleteMany === "function") {
+            await tx.emailLog.deleteMany({ where: { organizationId: org.id } });
+          }
+          if (typeof tx.activityLog?.deleteMany === "function") {
+            await tx.activityLog.deleteMany({
+              where: { organizationId: org.id },
+            });
+          }
+          if (typeof tx.organizationAuditLog?.deleteMany === "function") {
+            await tx.organizationAuditLog.deleteMany({
+              where: { organizationId: org.id },
+            });
+          }
+          if (typeof tx.platformAuditLog?.create === "function") {
+            await tx.platformAuditLog.create({
+              data: {
+                id: crypto.randomUUID(),
+                organizationId: org.id,
+                actorId: "SYSTEM",
+                action: AUDIT_ACTIONS.ORG_PERMANENTLY_DELETED,
+                resource: AUDIT_RESOURCES.ORGANIZATION,
+                metadata: { reason: "account-deletion" },
+              },
+            });
+          }
+          await tx.organization.delete({ where: { id: org.id } });
+          deletedOrgIds.push(org.id);
+        }
+
+        if (typeof tx.inviteLinkUsage?.updateMany === "function") {
+          await tx.inviteLinkUsage.updateMany({
+            where: { userId },
+            data: { userEmailSnapshot: DELETED_USER_EMAIL_SNAPSHOT },
+          });
+        }
+
+        if (typeof tx.organizationAuditLog?.updateMany === "function") {
+          await tx.organizationAuditLog.updateMany({
+            where: { actorId: userId },
+            data: { actorNameSnapshot: null, actorEmailSnapshot: null },
+          });
+        }
+
+        if (typeof tx.userSession?.updateMany === "function") {
+          await tx.userSession.updateMany({
+            where: { userId, revokedAt: null },
+            data: { revokedAt: now },
+          });
+        }
+
+        await tx.user.delete({ where: { id: userId } });
+
+        return {
+          deletedOrgIds,
+          avatarObjectKey: lockedUser?.avatarObjectKey ?? null,
+        };
       });
-
-      const activeOwned = ownedOrgs.filter((org) => !org.deletedAt);
-      if (activeOwned.length > 0) {
-        throw new AppConflictException(
-          APP_ERROR_CODES.ACCOUNT_DELETE_ACTIVE_ORG_OWNER,
-          "Transfer ownership or delete your active organizations before deleting your account.",
-          { activeOrganizationCount: activeOwned.length },
-        );
-      }
-
-      const softDeletedOwned = ownedOrgs.filter((org) =>
-        Boolean(org.deletedAt),
-      );
-      if (softDeletedOwned.length > 0 && !dto.purgeSoftDeletedOrganizations) {
-        throw new AppConflictException(
-          APP_ERROR_CODES.ACCOUNT_DELETE_TRASH_ORG_CONFIRM_REQUIRED,
-          "Confirm permanent deletion of your deleted organizations before deleting your account.",
-          { softDeletedOrganizationCount: softDeletedOwned.length },
-        );
-      }
-
-      const deletedOrgIds: string[] = [];
-      for (const org of softDeletedOwned) {
-        if (typeof tx.emailLog?.deleteMany === "function") {
-          await tx.emailLog.deleteMany({ where: { organizationId: org.id } });
-        }
-        if (typeof tx.activityLog?.deleteMany === "function") {
-          await tx.activityLog.deleteMany({
-            where: { organizationId: org.id },
-          });
-        }
-        if (typeof tx.organizationAuditLog?.deleteMany === "function") {
-          await tx.organizationAuditLog.deleteMany({
-            where: { organizationId: org.id },
-          });
-        }
-        if (typeof tx.platformAuditLog?.create === "function") {
-          await tx.platformAuditLog.create({
-            data: {
-              id: crypto.randomUUID(),
-              organizationId: org.id,
-              actorId: "SYSTEM",
-              action: AUDIT_ACTIONS.ORG_PERMANENTLY_DELETED,
-              resource: AUDIT_RESOURCES.ORGANIZATION,
-              metadata: { reason: "account-deletion" },
-            },
-          });
-        }
-        await tx.organization.delete({ where: { id: org.id } });
-        deletedOrgIds.push(org.id);
-      }
-
-      if (typeof tx.inviteLinkUsage?.updateMany === "function") {
-        await tx.inviteLinkUsage.updateMany({
-          where: { userId },
-          data: { userEmailSnapshot: DELETED_USER_EMAIL_SNAPSHOT },
-        });
-      }
-
-      if (typeof tx.organizationAuditLog?.updateMany === "function") {
-        await tx.organizationAuditLog.updateMany({
-          where: { actorId: userId },
-          data: { actorNameSnapshot: null, actorEmailSnapshot: null },
-        });
-      }
-
-      if (typeof tx.userSession?.updateMany === "function") {
-        await tx.userSession.updateMany({
-          where: { userId, revokedAt: null },
-          data: { revokedAt: now },
-        });
-      }
-
-      await tx.user.delete({ where: { id: userId } });
-
-      return deletedOrgIds;
-    });
 
     // Post-commit best-effort S3 cleanup for purged org prefixes and user avatar
     for (const orgId of purgedOrgIds) {
@@ -446,7 +455,7 @@ export class AccountDsarService {
       }
     }
 
-    if (user.avatarObjectKey) {
+    if (avatarObjectKey) {
       try {
         if (
           this.orphanCleanupQueue &&
@@ -455,7 +464,7 @@ export class AccountDsarService {
           await this.orphanCleanupQueue.add(
             "cleanup",
             {
-              objectName: user.avatarObjectKey,
+              objectName: avatarObjectKey,
               reason: "account-deletion-avatar-cleanup",
               enqueuedAt: now.toISOString(),
             },
@@ -466,7 +475,7 @@ export class AccountDsarService {
             },
           );
         } else if (typeof this.minioService?.deleteFile === "function") {
-          await this.minioService.deleteFile(user.avatarObjectKey);
+          await this.minioService.deleteFile(avatarObjectKey);
         }
       } catch (err) {
         this.logger.warn(

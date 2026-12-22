@@ -739,4 +739,101 @@ describe("TrashPurgeService", () => {
     expect(sweepRes.expiredTrashItemsPurged).toBeGreaterThanOrEqual(205);
     expect(applicationTable.store).toHaveLength(0);
   });
+
+  it("never queues or deletes S3 object keys belonging to another tenant referenced in screeningAnswers", async () => {
+    const appRow = applicationTable.store.find(
+      (a) => a.id === "app-trashed-recent",
+    );
+    if (appRow) {
+      appRow.resumeUrl = null;
+      appRow.screeningAnswers = {
+        portfolio: "tenants/org-victim/resumes/secret.pdf",
+      };
+    }
+
+    await service.permanentlyDeleteTrashItem(
+      "org-1",
+      "user-owner",
+      "ADMIN",
+      true,
+      "application",
+      "app-trashed-recent",
+    );
+
+    expect(queueAdd).not.toHaveBeenCalled();
+    expect(deleteFile).not.toHaveBeenCalled();
+  });
+
+  it("skips purging an organization that was concurrently restored before the delete transaction locked it", async () => {
+    const orgRow = orgTable.store.find((o) => o.id === "org-expired");
+    if (orgRow) {
+      orgRow.deletedAt = null;
+    }
+
+    const purged = await service.purgeOrganizationPermanently(
+      "org-expired",
+      "SYSTEM",
+      "expired-30d-trash",
+      undefined,
+      daysAgo(30),
+    );
+
+    expect(purged).toBe(false);
+    expect(orgTable.store.find((o) => o.id === "org-expired")).toBeDefined();
+    expect(
+      emailLogTable.store.find((e) => e.id === "email-expired-org"),
+    ).toBeDefined();
+    expect(deleteTenantPrefix).not.toHaveBeenCalled();
+  });
+
+  it("re-reads live rejectedApplicationRetentionDays under FOR SHARE and skips apps protected by lengthened policy", async () => {
+    const queryRawMock = vi.fn().mockResolvedValue([]);
+    (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw = queryRawMock;
+
+    let lengthened = false;
+    vi.spyOn(mockPrisma.organization, "findFirst").mockImplementation((async (
+      args: { where?: { id?: string; deletedAt?: null } } | undefined,
+    ) => {
+      if (!lengthened && args?.where?.id === "org-1") {
+        lengthened = true;
+        const orgRow = orgTable.store.find((o) => o.id === "org-1");
+        if (orgRow) {
+          orgRow.rejectedApplicationRetentionDays = 90;
+        }
+      }
+      return (
+        orgTable.store.find((o) => {
+          if (args?.where?.id && o.id !== args.where.id) return false;
+          if (args?.where?.deletedAt === null && o.deletedAt !== null) {
+            return false;
+          }
+          return true;
+        }) ?? null
+      );
+    }) as never);
+
+    const res = await service.runScheduledPermanentPurgeSweep();
+
+    expect(res.rejectedApplicationsPurged).toBe(0);
+    expect(
+      applicationTable.store.find((a) => a.id === "app-rejected-expired"),
+    ).toBeDefined();
+    expect(
+      applicationTable.store.find((a) => a.id === "app-rejected-null-date"),
+    ).toBeDefined();
+    const lockSqls = queryRawMock.mock.calls.map((call) => {
+      const arg = call[0] as
+        readonly string[] | { strings?: readonly string[] } | undefined;
+      return Array.isArray(arg)
+        ? arg.join(" ")
+        : ((arg as { strings?: readonly string[] } | undefined)?.strings?.join(
+            " ",
+          ) ?? "");
+    });
+    expect(
+      lockSqls.some(
+        (s) => s.includes('"organization"') && s.includes("FOR SHARE"),
+      ),
+    ).toBe(true);
+  });
 });

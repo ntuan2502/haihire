@@ -18,7 +18,7 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 | RBAC permissions                                 |                     43 |
 | SSE AppEventTypes                                |                     20 |
 | Playwright spec files                            |                     21 |
-| Playwright test declarations                     |                     94 |
+| Playwright test declarations                     |                     96 |
 | CI gates defined in check-all                    |                     23 |
 | Prometheus alert rules                           |                     20 |
 | Keys in the local environment template           |                     24 |

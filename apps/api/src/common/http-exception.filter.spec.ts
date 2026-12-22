@@ -4,6 +4,7 @@ import {
   HttpStatus,
   type ArgumentsHost,
 } from "@nestjs/common";
+import { AppException } from "./app-exception";
 import { GlobalExceptionFilter } from "./http-exception.filter";
 
 function createMockHost() {
@@ -72,6 +73,26 @@ describe("GlobalExceptionFilter", () => {
       statusCode: 400,
       code: "ORG_NAME_REQUIRED",
       message: "Organization name is required",
+    });
+  });
+
+  it("preserves explicit structured code on 429 AppException responses", () => {
+    const { host, statusMock, jsonMock } = createMockHost();
+    const exception = new AppException(
+      "ORG_INVITE_DAILY_LIMIT_REACHED",
+      "Daily limit reached",
+      HttpStatus.TOO_MANY_REQUESTS,
+      { max: 30 },
+    );
+
+    filter.catch(exception, host);
+
+    expect(statusMock).toHaveBeenCalledWith(HttpStatus.TOO_MANY_REQUESTS);
+    expect(jsonMock).toHaveBeenCalledWith({
+      statusCode: 429,
+      code: "ORG_INVITE_DAILY_LIMIT_REACHED",
+      message: "Daily limit reached",
+      params: { max: 30 },
     });
   });
 });

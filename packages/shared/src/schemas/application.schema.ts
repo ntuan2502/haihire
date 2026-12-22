@@ -122,6 +122,10 @@ export const publicApplySchema = z
     screeningAnswers: z.string().optional(),
     privacyConsent: optionalBooleanFromFormData,
     talentPoolConsent: optionalBooleanFromFormData,
+    captchaToken: z.preprocess(
+      emptyToUndefined,
+      z.string().trim().min(1).max(4096).optional(),
+    ),
   })
   .superRefine((data, ctx) => {
     if (!data.candidateId) {

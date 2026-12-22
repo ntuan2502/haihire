@@ -247,6 +247,7 @@ model User {
   avatarUpdatedAt    DateTime?
   preferredLanguage  String?
   preferredTimezone  String?
+  emailVerifiedAt    DateTime?
   termsAcceptedAt    DateTime?
   termsVersion       String?
   privacyAcceptedAt  DateTime?
@@ -262,6 +263,7 @@ model User {
   auditLogs          OrganizationAuditLog[]
   sessions           UserSession[]
   securityLogs       UserSecurityLog[]
+  actionTokens       UserActionToken[]
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
 
@@ -1033,4 +1035,24 @@ model ApplicationAiEvaluation {
 
   @@index([organizationId, status])
   @@map("application_ai_evaluation")
+}
+
+enum UserActionTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+model UserActionToken {
+  id         String              @id @default(uuid())
+  userId     String
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       UserActionTokenType
+  tokenHash  String              @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime            @default(now())
+
+  @@index([userId, type, consumedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("user_action_token")
 }

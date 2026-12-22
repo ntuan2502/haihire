@@ -42,6 +42,7 @@ interface AuthContextType {
     email: string,
     password: string,
     acceptLegalTerms?: boolean,
+    captchaToken?: string,
   ) => Promise<User>;
   logout: {
     (options?: { redirectTo?: string }): Promise<void> | void;
@@ -363,6 +364,7 @@ export function AuthProvider({
     email: string,
     password: string,
     acceptLegalTerms = true,
+    captchaToken?: string,
   ): Promise<User> => {
     const response = await api.post<{
       accessToken: string;
@@ -374,6 +376,7 @@ export function AuthProvider({
       email,
       password,
       acceptLegalTerms,
+      ...(captchaToken ? { captchaToken } : {}),
     });
     applyAuthenticatedUser(response.data.user);
     return response.data.user;

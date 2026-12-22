@@ -205,6 +205,7 @@ export interface BuildPublicApplicationFormDataInput {
   refParam: string | null;
   privacyConsent?: boolean;
   talentPoolConsent?: boolean;
+  captchaToken?: string;
 }
 
 export function buildPublicApplicationFormData(
@@ -262,6 +263,9 @@ export function buildPublicApplicationFormData(
     "talentPoolConsent",
     String(Boolean(input.privacyConsent && input.talentPoolConsent)),
   );
+  if (input.captchaToken?.trim()) {
+    formData.append("captchaToken", input.captchaToken.trim());
+  }
 
   const activeRef =
     input.refParam ||

@@ -1,8 +1,10 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import type { OnModuleInit } from "@nestjs/common";
+import type Redis from "ioredis";
 import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
 import type { Readable } from "node:stream";
+import { REDIS_CLIENT } from "../redis/redis.module";
 import { env } from "../config/env";
 import {
   AppBadRequestException,
@@ -22,6 +24,11 @@ import {
   type S3Client,
 } from "../common/s3-client";
 import { APP_ERROR_CODES } from "@haihire/shared";
+
+const STORAGE_USAGE_CACHE_TTL_SECONDS = 60;
+const CONDITIONAL_INCRBY_LUA =
+  "if redis.call('EXISTS', KEYS[1]) == 1 then return redis.call('INCRBY', KEYS[1], ARGV[1]) end return -1";
+
 export interface UploadResult {
   url: string;
   fileName: string;
@@ -35,7 +42,11 @@ export class MinioService implements OnModuleInit {
   private client: S3Client;
   private bucketName: string;
   private publicUrl: string;
-  constructor() {
+  constructor(
+    @Optional()
+    @Inject(REDIS_CLIENT)
+    private readonly redis?: Redis,
+  ) {
     this.bucketName = env.MINIO_BUCKET_NAME;
     this.publicUrl = env.MINIO_PUBLIC_URL;
     this.client = createS3Client({
@@ -109,6 +120,78 @@ export class MinioService implements OnModuleInit {
       mimeType: file.mimetype,
     };
   }
+  private getStorageCacheKey(safeTenant: string): string {
+    return `haihire:org_storage_bytes:${safeTenant}`;
+  }
+
+  private async invalidateTenantStorageCache(
+    safeTenant: string,
+  ): Promise<void> {
+    if (!this.redis || !safeTenant) return;
+    try {
+      await this.redis.del(this.getStorageCacheKey(safeTenant));
+    } catch {
+      // Best-effort cache invalidation
+    }
+  }
+
+  async getTenantUsageBytes(tenantOrgId: string): Promise<number> {
+    const safeTenant = tenantOrgId?.trim().replace(/[^a-zA-Z0-9_-]/g, "") || "";
+    if (!safeTenant) return 0;
+
+    const cacheKey = this.getStorageCacheKey(safeTenant);
+    if (this.redis) {
+      try {
+        const cached = await this.redis.get(cacheKey);
+        if (cached !== null) {
+          const parsed = Number(cached);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            return parsed;
+          }
+        }
+      } catch {
+        // Fall through to live S3 scan on Redis error
+      }
+    }
+
+    const prefix = `tenants/${safeTenant}/`;
+    let totalBytes = 0;
+    let continuationToken: string | undefined;
+    do {
+      const response = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucketName,
+          Prefix: prefix,
+          ContinuationToken: continuationToken,
+        }),
+      );
+      for (const obj of response.Contents ?? []) {
+        if (obj.Key && !obj.Key.endsWith("/")) {
+          totalBytes +=
+            typeof obj.Size === "number" && obj.Size > 0 ? obj.Size : 0;
+        }
+      }
+      continuationToken = response.IsTruncated
+        ? response.NextContinuationToken
+        : undefined;
+    } while (continuationToken);
+
+    if (this.redis) {
+      try {
+        await this.redis.set(
+          cacheKey,
+          String(totalBytes),
+          "EX",
+          STORAGE_USAGE_CACHE_TTL_SECONDS,
+        );
+      } catch {
+        // Best-effort cache population
+      }
+    }
+
+    return totalBytes;
+  }
+
   async uploadFile(
     file: Express.Multer.File,
     folder = "resumes",
@@ -128,12 +211,25 @@ export class MinioService implements OnModuleInit {
         "Tenant organization ID is required for file uploads to enforce tenant namespace isolation.",
       );
     }
-    return this.putNamespacedFile(
+    const result = await this.putNamespacedFile(
       file,
       `tenants/${safeTenant}/`,
       folder,
       allowedExtensions,
     );
+    if (this.redis && result.size > 0) {
+      try {
+        await this.redis.eval(
+          CONDITIONAL_INCRBY_LUA,
+          1,
+          this.getStorageCacheKey(safeTenant),
+          String(result.size),
+        );
+      } catch {
+        // Best-effort cache update
+      }
+    }
+    return result;
   }
   async uploadUserFile(
     file: Express.Multer.File,
@@ -222,6 +318,7 @@ export class MinioService implements OnModuleInit {
       );
       throw error;
     }
+    await this.invalidateTenantStorageCache(safeTenant);
     return objectNames.length;
   }
   async deleteFile(fileName: string): Promise<void> {
@@ -238,6 +335,10 @@ export class MinioService implements OnModuleInit {
         error,
       );
       throw error;
+    }
+    const tenantMatch = fileName.match(/^tenants\/([a-zA-Z0-9_-]+)\//);
+    if (tenantMatch?.[1]) {
+      await this.invalidateTenantStorageCache(tenantMatch[1]);
     }
   }
   extractObjectName(urlOrPath: string): string {

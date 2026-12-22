@@ -1,6 +1,8 @@
+import { HttpException } from "@nestjs/common";
 import type { Response } from "express";
 import { APP_ERROR_CODES } from "@haihire/shared";
 import type { MinioService } from "../minio/minio.service";
+import type { AbuseGuardService } from "./abuse-guard.service";
 import {
   AppBadRequestException,
   AppForbiddenException,
@@ -22,6 +24,7 @@ export async function uploadValidatedResumeDocument(
   minioService: MinioService,
   file: Express.Multer.File | undefined | null,
   organizationId?: string | null,
+  abuseGuard?: AbuseGuardService,
 ): Promise<{
   url: string;
   fileName?: string;
@@ -41,6 +44,10 @@ export async function uploadValidatedResumeDocument(
     fixUtf8String(file.originalname || "document.pdf"),
   );
 
+  if (organizationId && abuseGuard) {
+    await abuseGuard.assertOrgStorageQuota(organizationId, file.size);
+  }
+
   try {
     const uploadResult = await minioService.uploadFile(
       file,
@@ -51,7 +58,10 @@ export async function uploadValidatedResumeDocument(
       ...uploadResult,
       originalName: fixUtf8String(cleanOriginalName),
     };
-  } catch {
+  } catch (err) {
+    if (err instanceof HttpException) {
+      throw err;
+    }
     throw new AppServiceUnavailableException(
       APP_ERROR_CODES.DOCUMENT_UPLOAD_FAILED,
       "Failed to upload document to storage service",

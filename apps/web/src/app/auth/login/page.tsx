@@ -300,7 +300,7 @@ function LoginForm() {
         </div>
 
         <div>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="login-password"
               className="text-xs font-semibold text-foreground flex items-center gap-1.5"
@@ -313,6 +313,13 @@ function LoginForm() {
                 </span>
               </span>
             </label>
+            <Link
+              href="/auth/forgot-password"
+              prefetch={false}
+              className="text-xs font-medium text-primary hover:underline hover:text-primary/80 transition-colors"
+            >
+              {t("auth.forgotPasswordLink")}
+            </Link>
           </div>
           <PasswordInput
             id="login-password"

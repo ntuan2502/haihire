@@ -56,6 +56,7 @@ export async function ensureDefaultDemoAccounts(
       firstName: DEMO_ACCOUNTS.ADMIN.firstName,
       lastName: DEMO_ACCOUNTS.ADMIN.lastName,
       password: hashedPassword,
+      emailVerifiedAt: toInstant(),
       updatedAt: toInstant(),
     },
     update: {
@@ -63,6 +64,7 @@ export async function ensureDefaultDemoAccounts(
       firstName: DEMO_ACCOUNTS.ADMIN.firstName,
       lastName: DEMO_ACCOUNTS.ADMIN.lastName,
       password: hashedPassword,
+      emailVerifiedAt: toInstant(),
       updatedAt: toInstant(),
     },
     select: { id: true },

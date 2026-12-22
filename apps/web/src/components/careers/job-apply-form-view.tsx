@@ -6,6 +6,7 @@ import {
   type ChangeEvent,
   type DragEvent,
   type FormEvent,
+  type ReactNode,
   type RefObject,
 } from "react";
 import Link from "next/link";
@@ -83,6 +84,7 @@ export interface JobApplyFormViewProps {
   submitError?: string | null;
   isSubmitting?: boolean;
   isHydrated?: boolean;
+  captchaSlot?: ReactNode;
   onSubmit?: (e: FormEvent) => void;
 }
 
@@ -133,6 +135,7 @@ export function JobApplyFormView({
   submitError = null,
   isSubmitting = false,
   isHydrated = false,
+  captchaSlot,
   onSubmit,
 }: JobApplyFormViewProps) {
   const { t } = useI18n();
@@ -330,6 +333,8 @@ export function JobApplyFormView({
               </label>
             </div>
           </div>
+
+          {captchaSlot}
 
           <div className="flex justify-end">
             <AppButton

@@ -24,6 +24,8 @@ import {
 import { useCreateApplicationMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { usePublicAuthConfig } from "@/hooks/use-public-auth-config";
+import { TurnstileWidget } from "@/components/shared";
 import { validatePdfFile } from "@/lib/utils";
 import type { Job } from "@/types";
 import {
@@ -53,6 +55,7 @@ export function JobPublicApplyForm({
   const decimalSeparator = getLocaleDecimalSeparator(locale);
   const isLastFirst = nameDisplayOrder === "LAST_FIRST";
   const applyMutation = useCreateApplicationMutation();
+  const { data: authConfig } = usePublicAuthConfig();
 
   const formConfig = normalizeJobApplicationFormConfig(
     job.applicationFormConfig,
@@ -107,6 +110,8 @@ export function JobPublicApplyForm({
   const [notes, setNotes] = useState("");
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [talentPoolConsent, setTalentPoolConsent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const {
@@ -195,6 +200,7 @@ export function JobPublicApplyForm({
       "coverLetter",
       ...screeningQuestions.map((q) => `screening:${q.id}`),
       "privacyConsent",
+      "captchaToken",
     ],
     idMap: {
       firstName: "career-firstName",
@@ -210,6 +216,7 @@ export function JobPublicApplyForm({
         ]),
       ),
       privacyConsent: "career-privacy-consent",
+      captchaToken: "career-turnstile",
     },
   };
 
@@ -240,6 +247,9 @@ export function JobPublicApplyForm({
       },
       t,
     );
+    if (authConfig?.turnstileEnabled && !captchaToken) {
+      validationErrors.captchaToken = t("auth.captchaRequired");
+    }
     if (applyValidationErrors(validationErrors, publicFormFocusConfig)) {
       return;
     }
@@ -266,11 +276,14 @@ export function JobPublicApplyForm({
         refParam,
         privacyConsent,
         talentPoolConsent,
+        captchaToken: captchaToken || undefined,
       });
 
       await applyMutation.mutateAsync(formData);
       setIsSuccess(true);
     } catch (err: unknown) {
+      setCaptchaToken("");
+      setCaptchaResetKey((prev) => prev + 1);
       const status = (err as { response?: { status?: number } })?.response
         ?.status;
       if (!status || status >= 500) {
@@ -289,6 +302,11 @@ export function JobPublicApplyForm({
           coverLetter: "coverLetter",
           resume: "resume",
           privacyConsent: "privacyConsent",
+          captchaToken: "captchaToken",
+        },
+        codeToField: {
+          CAPTCHA_REQUIRED: "captchaToken",
+          CAPTCHA_VERIFICATION_FAILED: "captchaToken",
         },
         translateFieldError: (field, rawMessage) => {
           if (field === "email") return t("careers.errorEmail");
@@ -435,6 +453,19 @@ export function JobPublicApplyForm({
       submitError={submitError}
       isSubmitting={applyMutation.isPending}
       isHydrated={isHydrated}
+      captchaSlot={
+        <TurnstileWidget
+          id="career-turnstile"
+          resetKey={captchaResetKey}
+          onToken={(token) => {
+            setCaptchaToken(token);
+            clearFieldError("captchaToken");
+          }}
+          onExpire={() => setCaptchaToken("")}
+          onError={() => setCaptchaToken("")}
+          error={fieldErrors.captchaToken}
+        />
+      }
       onSubmit={handleSubmit}
     />
   );

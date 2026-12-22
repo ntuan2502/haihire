@@ -36,6 +36,7 @@ import { OrganizationsAuditLogService } from "./organizations-audit-log.service"
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import { EventsService } from "../../events/events.service";
 import { MinioService, type UploadResult } from "../../minio/minio.service";
+import { AbuseGuardService } from "../../common/abuse-guard.service";
 import { fixUtf8String } from "../../common/doc-utils";
 import {
   ALLOWED_LOGO_EXTENSIONS,
@@ -68,6 +69,9 @@ export class OrganizationsCoreService {
     @Optional()
     @Inject(MinioService)
     private readonly minioService?: MinioService,
+    @Optional()
+    @Inject(AbuseGuardService)
+    private readonly abuseGuard?: AbuseGuardService,
   ) {}
 
   private withLocalization<
@@ -102,6 +106,7 @@ export class OrganizationsCoreService {
   }
 
   async create(userId: string, dto: CreateOrganizationSchema) {
+    await this.abuseGuard?.assertUserEmailVerified(userId);
     const normalizedSlug = dto.slug.toLowerCase().trim();
 
     const recoveryCutoff = getSoftDeleteRecoveryCutoff();
@@ -132,6 +137,7 @@ export class OrganizationsCoreService {
           : <T>(fn: (tx: PrismaService) => Promise<T>) =>
               runInTransaction(this.prisma, fn);
       org = await executeCreateTx(async (tx) => {
+        await this.abuseGuard?.assertCanCreateOrganization(userId, tx);
         const createdOrg = await tx.organization.create({
           data: {
             id: organizationId,
@@ -822,6 +828,8 @@ export class OrganizationsCoreService {
         "Storage service is unavailable",
       );
     }
+
+    await this.abuseGuard?.assertOrgStorageQuota(orgId, file!.size);
 
     let uploadResult: UploadResult;
     try {

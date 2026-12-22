@@ -102,6 +102,37 @@ describe("Core Web API Clients (auth, organizations, activities, notifications)"
       expect(mockApi.get).toHaveBeenLastCalledWith(
         "/auth/security-logs?category=security&limit=20&offset=40",
       );
+
+      await authApi.getPublicConfig();
+      expect(mockApi.get).toHaveBeenLastCalledWith("/auth/public-config");
+
+      await authApi.forgotPassword({
+        email: "alice@example.com",
+        captchaToken: "cf-tok",
+      });
+      expect(mockApi.post).toHaveBeenLastCalledWith("/auth/forgot-password", {
+        email: "alice@example.com",
+        captchaToken: "cf-tok",
+      });
+
+      await authApi.resetPassword({
+        token: "valid-reset-token-123456",
+        newPassword: "strong-password-123",
+      });
+      expect(mockApi.post).toHaveBeenLastCalledWith("/auth/reset-password", {
+        token: "valid-reset-token-123456",
+        newPassword: "strong-password-123",
+      });
+
+      await authApi.verifyEmail({ token: "valid-verify-token-12345" });
+      expect(mockApi.post).toHaveBeenLastCalledWith("/auth/verify-email", {
+        token: "valid-verify-token-12345",
+      });
+
+      await authApi.resendVerification();
+      expect(mockApi.post).toHaveBeenLastCalledWith(
+        "/auth/resend-verification",
+      );
     });
   });
 

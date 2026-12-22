@@ -22,6 +22,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { SkipThrottle, Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 import { AuthService } from "./auth.service";
+import { AuthActionTokenService } from "./auth-action-token.service";
 import { UserSecurityService } from "./user-security.service";
 import { SecurityLogsQueryDto } from "./dto/security-logs-query.dto";
 import {
@@ -39,17 +40,25 @@ import { DtoPipe } from "../common/dto-validation.pipe";
 import { optionalQueryString } from "../common/query-schemas";
 import { env } from "../config/env";
 import { AppUnauthorizedException } from "../common/app-exception";
+import { CaptchaService, extractRequestIp } from "../common/captcha.service";
 import { avatarFileFilter } from "../common/upload-utils";
 import {
   APP_ERROR_CODES,
   MAX_USER_AVATAR_SIZE_BYTES,
   Role,
+  forgotPasswordSchema,
   registerSchema,
+  resetPasswordSchema,
   updateUserAvatarSourceSchema,
   updateUserProfileSchema,
+  verifyEmailSchema,
+  type ForgotPasswordSchema,
+  type PublicAuthConfig,
   type RegisterSchema,
+  type ResetPasswordSchema,
   type UpdateUserAvatarSourceSchema,
   type UpdateUserProfileSchema,
+  type VerifyEmailSchema,
 } from "@haihire/shared";
 
 @Controller("auth")
@@ -60,7 +69,26 @@ export class AuthController {
     @Optional()
     @Inject(UserSecurityService)
     private readonly userSecurity?: UserSecurityService,
+    @Optional()
+    @Inject(AuthActionTokenService)
+    private readonly authActionTokens?: AuthActionTokenService,
+    @Optional()
+    @Inject(CaptchaService)
+    private readonly captchaService?: CaptchaService,
   ) {}
+
+  @SkipThrottle()
+  @Get("public-config")
+  getPublicConfig(
+    @Res({ passthrough: true }) res?: Response,
+  ): PublicAuthConfig {
+    res?.setHeader("Cache-Control", "public, max-age=60");
+    return {
+      turnstileEnabled: Boolean(this.captchaService?.isEnabled()),
+      turnstileSiteKey: this.captchaService?.getSiteKey() ?? null,
+      emailVerificationRequired: env.REQUIRE_EMAIL_VERIFICATION,
+    };
+  }
 
   @Throttle({
     default: { limit: env.NODE_ENV === "production" ? 5 : 100, ttl: 60000 },
@@ -89,7 +117,13 @@ export class AuthController {
   async register(
     @Body(DtoPipe(registerSchema)) dto: RegisterSchema,
     @Res({ passthrough: true }) res: Response,
+    @Request()
+    req?: {
+      ip?: string;
+      headers?: { "x-forwarded-for"?: string | string[] };
+    },
   ) {
+    await this.captchaService?.verify(dto.captchaToken, extractRequestIp(req));
     const result = await this.authService.register(dto);
     setAuthCookies(
       res,
@@ -98,6 +132,72 @@ export class AuthController {
       Boolean(result.user?.organizationId),
     );
     return result;
+  }
+
+  @Throttle({
+    default: { limit: env.NODE_ENV === "production" ? 5 : 100, ttl: 60000 },
+  })
+  @Post("forgot-password")
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(
+    @Body(DtoPipe(forgotPasswordSchema)) dto: ForgotPasswordSchema,
+    @Request()
+    req?: {
+      ip?: string;
+      headers?: { "x-forwarded-for"?: string | string[] };
+    },
+  ) {
+    await this.captchaService?.verify(dto.captchaToken, extractRequestIp(req));
+    return (
+      this.authActionTokens?.requestPasswordReset(dto.email) ?? {
+        success: true,
+      }
+    );
+  }
+
+  @Throttle({
+    default: { limit: env.NODE_ENV === "production" ? 5 : 100, ttl: 60000 },
+  })
+  @Post("reset-password")
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(
+    @Body(DtoPipe(resetPasswordSchema)) dto: ResetPasswordSchema,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await (this.authActionTokens?.resetPassword(
+      dto.token,
+      dto.newPassword,
+    ) ?? Promise.resolve({ success: true }));
+    clearAuthCookies(res);
+    return result;
+  }
+
+  @Throttle({
+    default: { limit: env.NODE_ENV === "production" ? 10 : 100, ttl: 60000 },
+  })
+  @Post("verify-email")
+  @HttpCode(HttpStatus.OK)
+  async verifyEmail(@Body(DtoPipe(verifyEmailSchema)) dto: VerifyEmailSchema) {
+    return (
+      this.authActionTokens?.verifyEmail(dto.token) ?? {
+        success: true,
+        verified: true,
+      }
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({
+    default: { limit: env.NODE_ENV === "production" ? 3 : 50, ttl: 60000 },
+  })
+  @Post("resend-verification")
+  @HttpCode(HttpStatus.OK)
+  async resendVerification(@Request() req: { user: { id: string } }) {
+    return (
+      this.authActionTokens?.issueAndSendEmailVerification(req.user.id, {
+        enforceCooldown: true,
+      }) ?? { sent: false, alreadyVerified: false }
+    );
   }
 
   private extractRefreshToken(

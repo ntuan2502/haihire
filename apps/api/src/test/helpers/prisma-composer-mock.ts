@@ -545,6 +545,7 @@ const MODEL_RELATION_SPECS: Record<string, Record<string, RelationSpec>> = {
     },
     sessions: { kind: "many", table: "userSession", fk: "userId" },
     securityLogs: { kind: "many", table: "userSecurityLog", fk: "userId" },
+    actionTokens: { kind: "many", table: "userActionToken", fk: "userId" },
     notifications: { kind: "many", table: "notification", fk: "userId" },
   },
   organizationMember: {
@@ -721,6 +722,9 @@ const MODEL_RELATION_SPECS: Record<string, Record<string, RelationSpec>> = {
     user: { kind: "one", table: "user", fk: "userId" },
   },
   userSession: {
+    user: { kind: "one", table: "user", fk: "userId" },
+  },
+  userActionToken: {
     user: { kind: "one", table: "user", fk: "userId" },
   },
   emailLog: {
@@ -1149,6 +1153,12 @@ const UNIQUE_CONSTRAINT_SPECS: Record<string, UniqueConstraintSpec[]> = {
     {
       name: "application_ai_evaluation_applicationId_key",
       fields: ["applicationId"],
+    },
+  ],
+  userActionToken: [
+    {
+      name: "user_action_token_tokenHash_key",
+      fields: ["tokenHash"],
     },
   ],
 };

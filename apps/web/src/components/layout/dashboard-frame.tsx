@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
+import { EmailVerificationBanner } from "@/components/shared";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useAuth } from "@/context/auth-context";
 
@@ -73,6 +74,7 @@ export function DashboardFrame({
       <AppSidebar />
       <SidebarInset id="main-content" className="min-w-0">
         <DashboardHeader />
+        <EmailVerificationBanner className="mx-4 mt-3 sm:mx-6" />
         <div
           key={user?.organizationId ?? "no-org"}
           className="flex min-h-0 flex-1 flex-col"

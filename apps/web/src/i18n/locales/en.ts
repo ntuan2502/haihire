@@ -186,6 +186,19 @@ export const en: TranslationSchema = {
       "You have view-only access and do not have permission to perform this action.",
     SSE_UNAUTHORIZED:
       "Real-time event stream connection is invalid or expired.",
+    AUTH_EMAIL_NOT_VERIFIED:
+      "Please verify your email address before performing this action.",
+    AUTH_ACTION_TOKEN_INVALID:
+      "This link is invalid, has expired, or has already been used.",
+    CAPTCHA_REQUIRED: "Please complete the security verification challenge.",
+    CAPTCHA_VERIFICATION_FAILED:
+      "Security verification failed. Please try again.",
+    ORG_MAX_OWNED_LIMIT_REACHED:
+      "You have reached the maximum number of owned workspaces ({max}).",
+    ORG_STORAGE_QUOTA_EXCEEDED:
+      "Workspace storage quota ({limitMb} MB) exceeded. Please delete unused files before uploading more.",
+    ORG_INVITE_DAILY_LIMIT_REACHED:
+      "Daily workspace invitation email limit ({max}) reached. Please try again tomorrow.",
     TRACKING_LINK_NOT_FOUND: "Tracking link not found.",
     WEBHOOK_SETTING_NOT_FOUND:
       "Organization webhook configuration was not found.",
@@ -305,6 +318,51 @@ export const en: TranslationSchema = {
     loginLink: "Sign in",
     quickLoginDev: "1-Click Demo Accounts:",
     alreadySignedIn: "Already signed in. Redirecting to workspace...",
+    forgotPasswordLink: "Forgot password?",
+    forgotPasswordBadge: "Account Recovery",
+    forgotPasswordTitle: "Forgot your password?",
+    forgotPasswordSubtitle:
+      "Enter your account email and we will send you a one-time link to set a new password.",
+    forgotPasswordSubmit: "Send Reset Link",
+    forgotPasswordSending: "Sending reset link...",
+    forgotPasswordSentTitle: "Check your email",
+    forgotPasswordSentDescription:
+      "If an account exists for that email address, we have sent a password reset link that expires in {minutes} minutes.",
+    backToLogin: "Back to Sign In",
+    resetPasswordBadge: "Password Reset",
+    resetPasswordTitle: "Set a new password",
+    resetPasswordSubtitle:
+      "Choose a strong new password. All existing sessions will be signed out after saving.",
+    resetPasswordNewLabel: "New Password",
+    resetPasswordNewPlaceholder: "Enter a new password",
+    resetPasswordConfirmLabel: "Confirm New Password",
+    resetPasswordConfirmPlaceholder: "Re-enter your new password",
+    resetPasswordMismatch: "Passwords do not match.",
+    resetPasswordSubmit: "Reset Password",
+    resetPasswordSubmitting: "Updating password...",
+    resetPasswordInvalidTitle: "Reset link is invalid",
+    resetPasswordSuccessTitle: "Password updated",
+    resetPasswordSuccessDescription:
+      "Your password has been reset and all previous sessions were signed out. You can now sign in with your new password.",
+    requestNewResetLink: "Request a new reset link",
+    verifyEmailPendingTitle: "Verifying your email...",
+    verifyEmailPendingDescription:
+      "Please wait while we confirm your verification link.",
+    verifyEmailSuccessTitle: "Email verified",
+    verifyEmailSuccessDescription:
+      "Your email address has been verified. You can now create workspaces and invite teammates.",
+    verifyEmailAlreadyVerified: "Your email address is already verified.",
+    verifyEmailInvalidTitle: "Verification link is invalid",
+    verifyEmailGoDashboard: "Go to Dashboard",
+    verifyEmailGoOnboarding: "Continue to Workspace Setup",
+    verifyEmailBannerTitle: "Verify your email address",
+    verifyEmailBannerDescription:
+      "Please verify {email} to create new workspaces and send team invitation emails.",
+    verifyEmailResendButton: "Resend Email",
+    verifyEmailResending: "Sending...",
+    verifyEmailResendCooldown: "Resend in {seconds}s",
+    verifyEmailResendSuccess: "A verification email has been sent to {email}.",
+    captchaRequired: "Please complete the security verification challenge.",
     demoAdminDesc: "ADMIN across both organizations (demo-1 VI, demo-2 EN)",
     demoAdmin1Desc: "Owner demo-1 (VI) • Recruiter in demo-2 (EN)",
     demoAdmin2Desc: "Owner demo-2 (EN) • Hiring Manager in demo-1 (VI)",
@@ -1931,6 +1989,10 @@ export const en: TranslationSchema = {
         AUTH_LOGOUT: "Signed out",
         AUTH_PASSWORD_CHANGED: "Password changed",
         AUTH_PASSWORD_CHANGE_FAILED: "Failed password change attempt",
+        AUTH_VERIFICATION_SENT: "Email verification link sent",
+        AUTH_EMAIL_VERIFIED: "Email address verified",
+        AUTH_PASSWORD_RESET_REQUESTED: "Password reset link requested",
+        AUTH_PASSWORD_RESET_COMPLETED: "Password reset completed",
         AUTH_TOKEN_REUSE_DETECTED: "Suspicious refresh token reuse blocked",
         AUTH_SESSION_REVOKED: "Device session signed out",
         AUTH_ALL_SESSIONS_REVOKED: "All other devices signed out",

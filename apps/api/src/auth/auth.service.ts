@@ -62,6 +62,7 @@ import {
   serializeOrganizationSummary,
 } from "../organizations/organization-logo.util";
 import { UserSecurityService } from "./user-security.service";
+import { AuthActionTokenService } from "./auth-action-token.service";
 
 const DUMMY_BCRYPT_HASH =
   "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
@@ -75,6 +76,7 @@ const USER_PROFILE_SELECT = {
   avatarSource: true,
   preferredLanguage: true,
   preferredTimezone: true,
+  emailVerifiedAt: true,
   createdAt: true,
 } as const;
 
@@ -102,6 +104,9 @@ export class AuthService {
     @Optional()
     @Inject(UserSecurityService)
     private readonly userSecurity?: UserSecurityService,
+    @Optional()
+    @Inject(AuthActionTokenService)
+    private readonly authActionTokens?: AuthActionTokenService,
   ) {}
 
   async validateRecruiter(dto: LoginDto) {
@@ -282,6 +287,8 @@ export class AuthService {
 
     return {
       ...sanitizedUser,
+      emailVerified: Boolean(sanitizedUser.emailVerifiedAt),
+      emailVerifiedAt: sanitizedUser.emailVerifiedAt ?? null,
       organizationId: activeOrgId,
       role: activeRole,
       name: formatUserDisplayName(sanitizedUser, orgOrder),
@@ -602,6 +609,8 @@ export class AuthService {
       avatarSource: "NONE" as const,
       preferredLanguage: null,
       preferredTimezone: null,
+      emailVerified: false,
+      emailVerifiedAt: null,
       organizationId: null,
       organization: null,
       isOwner: false,
@@ -639,6 +648,18 @@ export class AuthService {
         ...(sessionId ? { sessionId } : {}),
       },
     );
+
+    if (this.authActionTokens) {
+      try {
+        await this.authActionTokens.issueAndSendEmailVerification(user.id, {
+          enforceCooldown: false,
+        });
+      } catch (err) {
+        this.logger.warn(
+          `Failed to dispatch verification email for user '${user.id}': ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
 
     return {
       accessToken,
@@ -878,6 +899,8 @@ export class AuthService {
       avatarSource?: string;
       preferredLanguage: string | null;
       preferredTimezone: string | null;
+      emailVerified?: boolean;
+      emailVerifiedAt?: Date | string | null;
       organizationId: string | null;
       createdAt: Date | string;
     };
@@ -1000,6 +1023,8 @@ export class AuthService {
           (updatedUser as { avatarSource?: string }).avatarSource ?? "NONE",
         preferredLanguage: updatedUser.preferredLanguage,
         preferredTimezone: updatedUser.preferredTimezone,
+        emailVerified: Boolean(updatedUser.emailVerifiedAt),
+        emailVerifiedAt: updatedUser.emailVerifiedAt ?? null,
         organizationId: activeOrgId,
         createdAt: updatedUser.createdAt,
       },
@@ -1153,6 +1178,8 @@ export class AuthService {
 
     return {
       ...user,
+      emailVerified: Boolean(user.emailVerifiedAt),
+      emailVerifiedAt: user.emailVerifiedAt ?? null,
       organizationId: activeOrgId,
       role: activeRole,
       name: formatUserDisplayName(user, orgOrder),

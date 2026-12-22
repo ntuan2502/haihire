@@ -40,6 +40,7 @@ import {
   AppNotFoundException,
 } from "../../common/app-exception";
 import { MinioService } from "../../minio/minio.service";
+import { AbuseGuardService } from "../../common/abuse-guard.service";
 import {
   PrismaService,
   runInTransaction,
@@ -130,6 +131,9 @@ export class ApplicationsSagaService {
     @Optional()
     @Inject(AiScoringService)
     private readonly aiScoringService?: AiScoringService,
+    @Optional()
+    @Inject(AbuseGuardService)
+    private readonly abuseGuard?: AbuseGuardService,
   ) {
     this.query =
       queryService || new ApplicationsQueryService(prisma, activitiesService);
@@ -899,6 +903,21 @@ export class ApplicationsSagaService {
       parsedAnswersMap,
       uploadState,
     } = params;
+
+    // Check organization storage quota once before uploading any files
+    if (orgId && this.abuseGuard) {
+      let totalIncomingBytes = file?.size ?? 0;
+      for (const q of formConfig.screeningQuestions) {
+        if (q.type !== "file_upload") continue;
+        const qFile = screeningFiles?.get(q.id);
+        if (qFile?.size) {
+          totalIncomingBytes += qFile.size;
+        }
+      }
+      if (totalIncomingBytes > 0) {
+        await this.abuseGuard.assertOrgStorageQuota(orgId, totalIncomingBytes);
+      }
+    }
 
     // 1. Upload CV to MinIO S3 Object Storage if file is provided (SAGA Step 1: Pre-transaction storage upload)
     if (file) {

@@ -17,3 +17,4 @@ export * from "./use-ai-setting-queries";
 export * from "./use-sourcing-queries";
 export * from "./use-webhook-setting-queries";
 export * from "./use-trash-queries";
+export * from "./use-public-auth-config";

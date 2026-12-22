@@ -19,7 +19,11 @@ import {
   queryKeys,
 } from "@/hooks/use-queries";
 import { Input } from "@/components/ui/input";
-import { AppButton, FieldError } from "@/components/shared";
+import {
+  AppButton,
+  EmailVerificationBanner,
+  FieldError,
+} from "@/components/shared";
 import { Link2, AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import type { Organization } from "@/types";
 import {
@@ -329,6 +333,7 @@ function OnboardingContent() {
 
   return (
     <div className="w-full">
+      <EmailVerificationBanner className="mb-4" />
       {/* Alerts */}
       {error && (
         <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-300 flex items-start gap-2.5 shadow-xs">

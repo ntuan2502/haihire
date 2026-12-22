@@ -22,6 +22,7 @@ import { toTimestamp, toInstant } from "../../common/date.util";
 import { hasRemainingDocumentUrlReference } from "../../common/document-ref";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
+import { AbuseGuardService } from "../../common/abuse-guard.service";
 import { ApplicationsQueryService } from "./applications-query.service";
 
 @Injectable()
@@ -45,6 +46,9 @@ export class ApplicationsDocumentsService {
     @Optional()
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
+    @Optional()
+    @Inject(AbuseGuardService)
+    private readonly abuseGuard?: AbuseGuardService,
   ) {
     this.query =
       queryService || new ApplicationsQueryService(prisma, activitiesService);
@@ -78,6 +82,7 @@ export class ApplicationsDocumentsService {
       this.minioService,
       file,
       targetOrgId,
+      this.abuseGuard,
     );
 
     const newDocId = crypto.randomUUID();

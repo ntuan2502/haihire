@@ -123,6 +123,34 @@ const backendEnvSchema = z
         .transform((val) => val === "true" || val === "1")
         .optional(),
     ),
+    // Email Verification, Turnstile CAPTCHA & Anti-Abuse Pilot Guardrails
+    REQUIRE_EMAIL_VERIFICATION: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z
+        .enum(["true", "false", "1", "0"])
+        .transform((val) => val === "true" || val === "1")
+        .optional(),
+    ),
+    TURNSTILE_SITE_KEY: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().trim().optional(),
+    ),
+    TURNSTILE_SECRET_KEY: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().trim().optional(),
+    ),
+    MAX_OWNED_ORGS_PER_USER: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.coerce.number().int().min(0).default(3),
+    ),
+    MAX_ORG_STORAGE_MB: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.coerce.number().int().min(0).default(500),
+    ),
+    MAX_INVITE_EMAILS_PER_ORG_PER_DAY: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.coerce.number().int().min(0).default(30),
+    ),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production" && data.SEED_DEMO_ON_BOOT) {
@@ -208,9 +236,27 @@ const backendEnvSchema = z
         });
       }
     }
+
+    const hasTurnstileSiteKey = Boolean(data.TURNSTILE_SITE_KEY);
+    const hasTurnstileSecretKey = Boolean(data.TURNSTILE_SECRET_KEY);
+    if (hasTurnstileSiteKey !== hasTurnstileSecretKey) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [
+          hasTurnstileSiteKey ? "TURNSTILE_SECRET_KEY" : "TURNSTILE_SITE_KEY",
+        ],
+        message:
+          "TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must both be set when enabling Turnstile.",
+      });
+    }
   });
 
-export type BackendEnv = z.infer<typeof backendEnvSchema>;
+export type BackendEnv = Omit<
+  z.infer<typeof backendEnvSchema>,
+  "REQUIRE_EMAIL_VERIFICATION"
+> & {
+  REQUIRE_EMAIL_VERIFICATION: boolean;
+};
 
 const rawPort = process.env.BACKEND_PORT || process.env.PORT || "3001";
 const rawPublicPort = process.env.GATEWAY_PORT || process.env.FRONTEND_PORT;
@@ -291,6 +337,11 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env: BackendEnv = parsed.data;
+export const env: BackendEnv = {
+  ...parsed.data,
+  REQUIRE_EMAIL_VERIFICATION:
+    parsed.data.REQUIRE_EMAIL_VERIFICATION ??
+    parsed.data.NODE_ENV === "production",
+};
 export const backendEnv: BackendEnv = env;
 export { backendEnvSchema };

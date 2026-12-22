@@ -28,6 +28,7 @@ describe("AuditLogRetentionProcessor", () => {
         oldSecurityLogs: 5,
         oldNotifications: 7,
         processedOutboxEvents: 2,
+        expiredActionTokens: 4,
       }),
     };
     mockRetentionQueue = {
@@ -75,6 +76,7 @@ describe("AuditLogRetentionProcessor", () => {
         oldSecurityLogs: 5,
         oldNotifications: 7,
         processedOutboxEvents: 2,
+        expiredActionTokens: 4,
       },
     });
   });

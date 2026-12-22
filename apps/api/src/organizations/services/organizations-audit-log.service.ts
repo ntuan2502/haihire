@@ -703,10 +703,12 @@ export class OrganizationsAuditLogService {
     const notificationReadCutoff = new Date(nowMs - 90 * DAY_MS);
     const notificationUnreadCutoff = new Date(nowMs - 180 * DAY_MS);
     const outboxCutoff = new Date(nowMs - 30 * DAY_MS);
+    const nowDate = new Date(nowMs);
+    const actionTokenConsumedCutoff = new Date(nowMs - 7 * DAY_MS);
 
     return runWithBypass(async (db) => {
-      const [sessionsRes, secLogsRes, notifsRes, outboxRes] = await Promise.all(
-        [
+      const [sessionsRes, secLogsRes, notifsRes, outboxRes, actionTokensRes] =
+        await Promise.all([
           typeof db.userSession?.deleteMany === "function"
             ? db.userSession.deleteMany({
                 where: {
@@ -740,14 +742,24 @@ export class OrganizationsAuditLogService {
                 },
               })
             : Promise.resolve({ count: 0 }),
-        ],
-      );
+          typeof db.userActionToken?.deleteMany === "function"
+            ? db.userActionToken.deleteMany({
+                where: {
+                  OR: [
+                    { expiresAt: { lt: nowDate } },
+                    { consumedAt: { lt: actionTokenConsumedCutoff } },
+                  ],
+                },
+              })
+            : Promise.resolve({ count: 0 }),
+        ]);
 
       return {
         expiredSessions: sessionsRes?.count ?? 0,
         oldSecurityLogs: secLogsRes?.count ?? 0,
         oldNotifications: notifsRes?.count ?? 0,
         processedOutboxEvents: outboxRes?.count ?? 0,
+        expiredActionTokens: actionTokensRes?.count ?? 0,
       };
     });
   }

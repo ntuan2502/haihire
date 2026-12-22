@@ -31,6 +31,7 @@ import {
   AppNotFoundException,
 } from "../../common/app-exception";
 import { MinioService } from "../../minio/minio.service";
+import { AbuseGuardService } from "../../common/abuse-guard.service";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
 import { CandidatesProfileService } from "./candidates-profile.service";
 import { validateUploadedFile } from "../../common/upload-utils";
@@ -109,6 +110,9 @@ export class CandidatesCrudService {
     @Optional()
     @Inject(ActivitiesService)
     private readonly activitiesService?: ActivitiesService,
+    @Optional()
+    @Inject(AbuseGuardService)
+    private readonly abuseGuard?: AbuseGuardService,
   ) {}
 
   private assertValidTenantResumeUrl(resumeUrl: string, orgId: string): void {
@@ -551,6 +555,7 @@ export class CandidatesCrudService {
 
     if (file) {
       validateUploadedFile(file);
+      await this.abuseGuard?.assertOrgStorageQuota(orgId, file.size);
       uploadResult = await this.minioService.uploadFile(file, "resumes", orgId);
     } else if (dto.resumeUrl) {
       this.assertValidTenantResumeUrl(dto.resumeUrl, orgId);

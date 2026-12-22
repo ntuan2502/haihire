@@ -48,6 +48,20 @@ export interface SystemTestEmailParams {
   fromEmail: string;
 }
 
+export interface EmailVerificationEmailParams {
+  recipientName: string;
+  verifyUrl: string;
+  expiresInHours: number;
+  locale?: string | null;
+}
+
+export interface PasswordResetEmailParams {
+  recipientName: string;
+  resetUrl: string;
+  expiresInMinutes: number;
+  locale?: string | null;
+}
+
 export interface SystemEmailPreviewOptions {
   organizationName?: string;
   fromName?: string;
@@ -269,12 +283,13 @@ export function renderEmailDocument(
 }
 
 /**
- * Redacts one-time invitation and password-reset tokens before persisting
- * rendered email HTML into `EmailLog` rows.
+ * Redacts one-time invitation, email-verification, and password-reset tokens
+ * before persisting rendered email HTML into `EmailLog` rows.
  */
 export function redactSensitiveEmailHtml(html: string): string {
   return html
     .replace(/(\/auth\/join\/)[A-Za-z0-9._~-]+/gi, "$1[REDACTED]")
+    .replace(/(\/auth\/verify-email\/)[A-Za-z0-9._~-]+/gi, "$1[REDACTED]")
     .replace(/(\/auth\/reset-password\/)[A-Za-z0-9._~-]+/gi, "$1[REDACTED]");
 }
 
@@ -406,6 +421,124 @@ ${summaryTable}`;
     html: renderEmailDocument({
       bodyHtml,
       brandName: params.fromName,
+      preheader: subject,
+      emailKind: "system",
+    }),
+  };
+}
+
+function isVietnameseLocale(locale?: string | null): boolean {
+  return Boolean(locale && locale.toLowerCase().trim().startsWith("vi"));
+}
+
+export function renderEmailVerificationEmail(
+  params: EmailVerificationEmailParams,
+): RenderedEmail {
+  const isVi = isVietnameseLocale(params.locale);
+  const safeName = escapeHtml(
+    params.recipientName.trim() || (isVi ? "bạn" : "there"),
+  );
+  const safeBrand = escapeHtml(BRAND_CONFIG.name);
+  const safeUrl = escapeHtml(sanitizeEmailActionUrl(params.verifyUrl));
+  const hours = params.expiresInHours;
+  const hourUnit = hours === 1 ? "hour" : "hours";
+
+  const subject = interpolateEmailSubject(
+    isVi
+      ? "Xác thực địa chỉ email trên {{brand}}"
+      : "Verify your email address on {{brand}}",
+    { brand: BRAND_CONFIG.name },
+  );
+
+  const greeting = isVi
+    ? `Xin chào <strong>${safeName}</strong>,`
+    : `Hello <strong>${safeName}</strong>,`;
+  const lead = isVi
+    ? `Cảm ơn bạn đã đăng ký tài khoản trên <strong>${safeBrand}</strong>. Vui lòng xác thực địa chỉ email của bạn để kích hoạt đầy đủ tính năng tạo không gian làm việc và mời thành viên.`
+    : `Thanks for creating an account on <strong>${safeBrand}</strong>. Please verify your email address to unlock workspace creation and team invitations.`;
+  const ctaLabel = isVi ? "Xác thực email" : "Verify Email Address";
+  const expiryText = isVi
+    ? `Liên kết xác thực này có hiệu lực trong ${hours} giờ và chỉ sử dụng được một lần.`
+    : `This verification link expires in ${hours} ${hourUnit} and can only be used once.`;
+  const fallbackLabel = isVi
+    ? "Nếu nút phía trên không hoạt động, hãy sao chép và dán liên kết này vào trình duyệt:"
+    : "If the button above does not work, copy and paste this link into your browser:";
+  const ignoreNote = isVi
+    ? "Nếu bạn không tạo tài khoản này, bạn có thể bỏ qua email này."
+    : "If you did not create this account, you can safely ignore this email.";
+
+  const bodyHtml = `<p style="margin:0 0 14px 0;">${greeting}</p>
+<p style="margin:0 0 14px 0;">${lead}</p>
+<p style="margin:22px 0;">
+  <a href="${safeUrl}" style="display:inline-block;padding:12px 24px;border-radius:8px;background-color:#0f172a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;">${ctaLabel}</a>
+</p>
+<p style="margin:0 0 8px 0;font-size:13px;color:#475569;">${escapeHtml(expiryText)}</p>
+<p style="margin:0 0 8px 0;font-size:12px;color:#64748b;">${escapeHtml(fallbackLabel)}</p>
+<p style="margin:0 0 16px 0;padding:10px 12px;border-radius:6px;background-color:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#0284c7;word-break:break-all;">${safeUrl}</p>
+<p style="margin:0;font-size:12px;color:#64748b;">${escapeHtml(ignoreNote)}</p>`;
+
+  return {
+    subject,
+    html: renderEmailDocument({
+      bodyHtml,
+      brandName: BRAND_CONFIG.name,
+      preheader: subject,
+      emailKind: "system",
+    }),
+  };
+}
+
+export function renderPasswordResetEmail(
+  params: PasswordResetEmailParams,
+): RenderedEmail {
+  const isVi = isVietnameseLocale(params.locale);
+  const safeName = escapeHtml(
+    params.recipientName.trim() || (isVi ? "bạn" : "there"),
+  );
+  const safeBrand = escapeHtml(BRAND_CONFIG.name);
+  const safeUrl = escapeHtml(sanitizeEmailActionUrl(params.resetUrl));
+  const minutes = params.expiresInMinutes;
+  const minUnit = minutes === 1 ? "minute" : "minutes";
+
+  const subject = interpolateEmailSubject(
+    isVi
+      ? "Đặt lại mật khẩu {{brand}} của bạn"
+      : "Reset your {{brand}} password",
+    { brand: BRAND_CONFIG.name },
+  );
+
+  const greeting = isVi
+    ? `Xin chào <strong>${safeName}</strong>,`
+    : `Hello <strong>${safeName}</strong>,`;
+  const lead = isVi
+    ? `Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong>${safeBrand}</strong> của bạn.`
+    : `We received a request to reset the password for your <strong>${safeBrand}</strong> account.`;
+  const ctaLabel = isVi ? "Đặt lại mật khẩu" : "Reset Password";
+  const expiryText = isVi
+    ? `Liên kết này có hiệu lực trong ${minutes} phút và chỉ sử dụng được một lần. Sau khi đặt lại, mọi phiên đăng nhập cũ sẽ bị đăng xuất.`
+    : `This link expires in ${minutes} ${minUnit} and can only be used once. Resetting your password signs out all existing sessions.`;
+  const fallbackLabel = isVi
+    ? "Nếu nút phía trên không hoạt động, hãy sao chép và dán liên kết này vào trình duyệt:"
+    : "If the button above does not work, copy and paste this link into your browser:";
+  const ignoreNote = isVi
+    ? "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này — mật khẩu của bạn vẫn an toàn."
+    : "If you did not request a password reset, you can safely ignore this email — your password remains unchanged.";
+
+  const bodyHtml = `<p style="margin:0 0 14px 0;">${greeting}</p>
+<p style="margin:0 0 14px 0;">${lead}</p>
+<p style="margin:22px 0;">
+  <a href="${safeUrl}" style="display:inline-block;padding:12px 24px;border-radius:8px;background-color:#0f172a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;">${ctaLabel}</a>
+</p>
+<p style="margin:0 0 8px 0;font-size:13px;color:#475569;">${escapeHtml(expiryText)}</p>
+<p style="margin:0 0 8px 0;font-size:12px;color:#64748b;">${escapeHtml(fallbackLabel)}</p>
+<p style="margin:0 0 16px 0;padding:10px 12px;border-radius:6px;background-color:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#0284c7;word-break:break-all;">${safeUrl}</p>
+<p style="margin:0;font-size:12px;color:#64748b;">${escapeHtml(ignoreNote)}</p>`;
+
+  return {
+    subject,
+    html: renderEmailDocument({
+      bodyHtml,
+      brandName: BRAND_CONFIG.name,
       preheader: subject,
       emailKind: "system",
     }),

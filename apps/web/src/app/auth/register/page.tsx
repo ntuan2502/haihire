@@ -4,7 +4,12 @@ import { useState, useEffect, Suspense, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
-import { AppButton, PasswordInput, FieldError } from "@/components/shared";
+import {
+  AppButton,
+  PasswordInput,
+  FieldError,
+  TurnstileWidget,
+} from "@/components/shared";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
@@ -18,6 +23,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { usePublicAuthConfig } from "@/hooks/use-public-auth-config";
 import { sanitizeRedirectPath } from "@/lib/utils";
 import {
   EMAIL_MAX_LENGTH,
@@ -33,6 +39,7 @@ function RegisterForm() {
   const rawRedirect = searchParams.get("redirect");
   const redirectUrl = rawRedirect ? sanitizeRedirectPath(rawRedirect, "") : "";
   const { register, isAuthenticated, user, loading: authLoading } = useAuth();
+  const { data: authConfig } = usePublicAuthConfig();
   const { t, locale } = useI18n();
   const isLastFirst = locale === "vi";
 
@@ -41,6 +48,8 @@ function RegisterForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [acceptLegalTerms, setAcceptLegalTerms] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const {
     fieldErrors,
@@ -51,17 +60,37 @@ function RegisterForm() {
     applyValidationErrors,
     applyApiError,
   } = useFormErrors<
-    "firstName" | "lastName" | "email" | "password" | "acceptLegalTerms"
+    | "firstName"
+    | "lastName"
+    | "email"
+    | "password"
+    | "acceptLegalTerms"
+    | "captchaToken"
   >({
     order: isLastFirst
-      ? ["lastName", "firstName", "email", "password", "acceptLegalTerms"]
-      : ["firstName", "lastName", "email", "password", "acceptLegalTerms"],
+      ? [
+          "lastName",
+          "firstName",
+          "email",
+          "password",
+          "acceptLegalTerms",
+          "captchaToken",
+        ]
+      : [
+          "firstName",
+          "lastName",
+          "email",
+          "password",
+          "acceptLegalTerms",
+          "captchaToken",
+        ],
     idMap: {
       firstName: "register-firstName",
       lastName: "register-lastName",
       email: "register-email",
       password: "register-password",
       acceptLegalTerms: "register-accept-legal-terms",
+      captchaToken: "register-turnstile",
     },
   });
 
@@ -111,6 +140,7 @@ function RegisterForm() {
       email?: string;
       password?: string;
       acceptLegalTerms?: string;
+      captchaToken?: string;
     } = {};
 
     const parsed = registerSchema.safeParse({
@@ -119,6 +149,7 @@ function RegisterForm() {
       email: trimmedEmail,
       password,
       acceptLegalTerms,
+      ...(captchaToken ? { captchaToken } : {}),
     });
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
@@ -148,6 +179,10 @@ function RegisterForm() {
       }
     }
 
+    if (authConfig?.turnstileEnabled && !captchaToken) {
+      validationErrors.captchaToken = t("auth.captchaRequired");
+    }
+
     if (applyValidationErrors(validationErrors)) {
       return;
     }
@@ -155,13 +190,22 @@ function RegisterForm() {
     try {
       setLoading(true);
       clearAllErrors();
-      const user = await register(
-        trimmedFirst,
-        trimmedLast,
-        trimmedEmail,
-        password,
-        acceptLegalTerms,
-      );
+      const user = captchaToken
+        ? await register(
+            trimmedFirst,
+            trimmedLast,
+            trimmedEmail,
+            password,
+            acceptLegalTerms,
+            captchaToken,
+          )
+        : await register(
+            trimmedFirst,
+            trimmedLast,
+            trimmedEmail,
+            password,
+            acceptLegalTerms,
+          );
 
       // Smart routing: if coming from invite link (/auth/join/[token]), return there!
       if (redirectUrl) {
@@ -173,6 +217,8 @@ function RegisterForm() {
       }
     } catch (err: unknown) {
       console.error(err);
+      setCaptchaToken("");
+      setCaptchaResetKey((prev) => prev + 1);
       applyApiError(err, {
         fieldMap: {
           firstName: "firstName",
@@ -180,9 +226,12 @@ function RegisterForm() {
           email: "email",
           password: "password",
           acceptLegalTerms: "acceptLegalTerms",
+          captchaToken: "captchaToken",
         },
         codeToField: {
           USER_EMAIL_EXISTS: "email",
+          CAPTCHA_REQUIRED: "captchaToken",
+          CAPTCHA_VERIFICATION_FAILED: "captchaToken",
         },
         fallbackKey: "auth.errorAuthFailed",
         t,
@@ -465,6 +514,18 @@ function RegisterForm() {
             message={fieldErrors.acceptLegalTerms}
           />
         </div>
+
+        <TurnstileWidget
+          id="register-turnstile"
+          resetKey={captchaResetKey}
+          onToken={(token) => {
+            setCaptchaToken(token);
+            clearFieldError("captchaToken");
+          }}
+          onExpire={() => setCaptchaToken("")}
+          onError={() => setCaptchaToken("")}
+          error={fieldErrors.captchaToken}
+        />
 
         <AppButton
           type="submit"

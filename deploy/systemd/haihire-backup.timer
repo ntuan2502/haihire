@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily HaiHire Production Backup Timer (02:30 before 03:30 purge and 04:00 orphan sweep)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=300
+Persistent=true
+Unit=haihire-backup.service
+
+[Install]
+WantedBy=timers.target

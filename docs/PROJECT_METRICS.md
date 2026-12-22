@@ -20,7 +20,7 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 | Playwright spec files                            |                     22 |
 | Playwright test declarations                     |                    100 |
 | CI gates defined in check-all                    |                     23 |
-| Prometheus alert rules                           |                     20 |
+| Prometheus alert rules                           |                     22 |
 | Keys in the local environment template           |                     24 |
 | HaiHire agent skills                             |                     13 |
 | Pre-release dependency declarations              |                      0 |

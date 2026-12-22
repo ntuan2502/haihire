@@ -9,6 +9,7 @@ import { env } from "../../config/env";
 import type { WebhookProvider } from "./webhook-provider.interface";
 import type { PrismaService } from "../../prisma/prisma.service";
 import type { EncryptionService } from "../encryption.service";
+import * as sentryModule from "../sentry/sentry";
 
 describe("WebhookNotifierService", () => {
   let service: WebhookNotifierService;
@@ -477,6 +478,29 @@ describe("WebhookNotifierService", () => {
 
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining("No webhook config available, skipping alert"),
+    );
+  });
+
+  it("Case 15: reports DLQ errors to Sentry even when no webhook config is available", async () => {
+    Object.defineProperty(service, "globalConfig", {
+      value: null,
+      writable: true,
+      configurable: true,
+    });
+    const captureSpy = vi
+      .spyOn(sentryModule, "captureApiException")
+      .mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+
+    await service.notifyDlq(sampleDlqPayload, "org-sentry");
+
+    expect(captureSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ message: sampleDlqPayload.errorMessage }),
+      expect.objectContaining({
+        organizationId: "org-sentry",
+        queue: "orphan-cleanup-dlq",
+        jobName: "dead-letter-cleanup",
+      }),
     );
   });
 });

@@ -1,11 +1,13 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   BadRequestException,
   HttpStatus,
+  InternalServerErrorException,
   type ArgumentsHost,
 } from "@nestjs/common";
 import { AppException } from "./app-exception";
 import { GlobalExceptionFilter } from "./http-exception.filter";
+import * as sentryModule from "./sentry/sentry";
 
 function createMockHost() {
   const jsonMock = vi.fn();
@@ -21,6 +23,10 @@ function createMockHost() {
 
 describe("GlobalExceptionFilter", () => {
   const filter = new GlobalExceptionFilter();
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("injects VALIDATION_ERROR code on codeless array BadRequestException payloads", () => {
     const { host, statusMock, jsonMock } = createMockHost();
@@ -94,5 +100,52 @@ describe("GlobalExceptionFilter", () => {
       message: "Daily limit reached",
       params: { max: 30 },
     });
+  });
+
+  it("reports unhandled and 5xx exceptions to Sentry while skipping 4xx responses", () => {
+    const captureSpy = vi
+      .spyOn(sentryModule, "captureApiException")
+      .mockImplementation(() => {});
+
+    // 4xx must NOT be reported
+    const badHost = createMockHost();
+    filter.catch(new BadRequestException("Bad input"), badHost.host);
+    expect(captureSpy).not.toHaveBeenCalled();
+
+    // 5xx HttpException MUST be reported with safe tags
+    const reqJson = vi.fn();
+    const reqStatus = vi.fn().mockReturnValue({ json: reqJson });
+    const http500Host = {
+      switchToHttp: () => ({
+        getResponse: () => ({ status: reqStatus }),
+        getRequest: () => ({
+          method: "POST",
+          originalUrl: "/applications/apply",
+          headers: { "x-request-id": "req-500" },
+          user: { id: "user-1", organizationId: "org-1" },
+        }),
+      }),
+    } as unknown as ArgumentsHost;
+
+    const err500 = new InternalServerErrorException("Downstream failure");
+    filter.catch(err500, http500Host);
+    expect(captureSpy).toHaveBeenCalledWith(
+      err500,
+      expect.objectContaining({
+        requestId: "req-500",
+        organizationId: "org-1",
+        userId: "user-1",
+        method: "POST",
+        statusCode: 500,
+      }),
+    );
+
+    // Unhandled exception MUST be reported
+    const unknownErr = new Error("Unexpected crash");
+    filter.catch(unknownErr, http500Host);
+    expect(captureSpy).toHaveBeenCalledWith(
+      unknownErr,
+      expect.objectContaining({ statusCode: 500 }),
+    );
   });
 });

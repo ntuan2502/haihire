@@ -25,3 +25,4 @@ export * from "./schemas";
 
 export * from "./notifications";
 export * from "./trash";
+export * from "./sentry";

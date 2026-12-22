@@ -455,6 +455,10 @@ describe("AuthController", () => {
         turnstileEnabled: true,
         turnstileSiteKey: "0x4AAAA_TEST_SITE_KEY",
         emailVerificationRequired: expect.any(Boolean),
+        sentryDsn: null,
+        sentryEnvironment: expect.any(String),
+        sentryRelease: null,
+        sentryTracesSampleRate: expect.any(Number),
       });
     });
 

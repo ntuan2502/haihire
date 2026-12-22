@@ -19,6 +19,7 @@ import {
   runWithSystemRlsBypass,
 } from "../prisma/prisma.service";
 import { REDIS_CLIENT } from "../redis/redis.module";
+import { captureApiException } from "../common/sentry/sentry";
 
 export const OUTBOX_RELAY_QUEUE = "outbox-relay-queue";
 export const OUTBOX_RELAY_DLQ = "outbox-relay-dlq";
@@ -226,6 +227,16 @@ export class OutboxRelayProcessor extends WorkerHost implements OnModuleInit {
         const nextRetryAt = new Date(now.getTime() + backoffMs);
 
         if (terminal) {
+          captureApiException(err, {
+            organizationId: evt.organizationId,
+            queue: OUTBOX_RELAY_DLQ,
+            jobName: evt.eventType,
+            extra: {
+              outboxEventId: evt.id,
+              aggregateType: evt.aggregateType,
+              attempts: nextAttemptCount,
+            },
+          });
           let dlqHandedOff = true;
           if (this.dlqQueue) {
             try {

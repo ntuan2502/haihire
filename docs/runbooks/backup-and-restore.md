@@ -46,3 +46,44 @@ Never overwrite live production databases without first stopping API write traff
 - `pnpm db:backup` produces `./backups/haihire-minio-<timestamp>.tar.gz` with entries relative to `/data`. Validate a specific archive with `tar -tzf ./backups/haihire-minio-<timestamp>.tar.gz | head` (or loop `for f in ./backups/haihire-minio-*.tar.gz; do tar -tzf "$f" >/dev/null; done`), and restore into a stopped container's `/data` volume with `docker cp -` or `tar -xzf <archive> -C <mount>` before starting `minio`.
 - Synchronize the `haihire-resumes` bucket (`tenants/<orgId>/...` prefix structure) using `mc mirror` against off-site encrypted S3-compatible storage or snapshot the `minio_data` Docker volume during maintenance windows.
 - After restoring Silo + PostgreSQL together, execute a dry-run of [Orphan MinIO Cleanup](orphan-cleanup.md) to confirm DB references and S3 keys match cleanly.
+
+---
+
+## 4. Off-site S3-Compatible Backup & Client-Side Encryption
+
+When `BACKUP_S3_BUCKET` is set, [scripts/backup-production.ts](../../scripts/backup-production.ts) uploads the PostgreSQL custom archive (`.dump`), the Silo/MinIO archive (`.tar.gz`), and a zero-PII SHA-256 `manifest.json` (skipping the redundant plain `.sql` file) to `<BACKUP_S3_PREFIX>/<timestamp>/` via [scripts/lib/backup-offsite.ts](../../scripts/lib/backup-offsite.ts):
+
+- Works with Cloudflare R2, AWS S3, Backblaze B2, and MinIO (`BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_S3_PREFIX`, `BACKUP_S3_FORCE_PATH_STYLE`).
+- Uses `BACKUP_S3_RETENTION_DAYS` (default `30`) independently from local `BACKUP_RETENTION_DAYS` (`7`).
+- Fail-closed: if off-site upload or remote retention prune fails, the backup exits `1` and pushes `haihire_backup_success 0` + `haihire_backup_offsite_success 0` to Pushgateway (triggering `HaiHireBackupOffsiteFailed`).
+
+### Optional Client-Side AES-256-GCM Encryption
+
+Set `BACKUP_ENCRYPTION_KEY` (generate with `openssl rand -hex 32` or a 32-byte base64 key) to stream-encrypt off-site `.dump.enc` and `.tar.gz.enc` artifacts before upload via [scripts/lib/backup-crypto.ts](../../scripts/lib/backup-crypto.ts). Keep a copy of `BACKUP_ENCRYPTION_KEY` in a separate password manager/KMS — encrypted archives cannot be restored without it.
+
+```bash
+# Decrypt an off-site archive prior to pg_restore / tar extraction
+pnpm db:backup:decrypt -- --input=./backups/haihire-db-haihire_production-latest.dump.enc --output=./backups/restore.dump
+```
+
+---
+
+## 5. Automated Daily Scheduling (VPS Host)
+
+Schedule backups at `02:30` daily (before `permanent-purge` at `03:30` and `orphan-cleanup` at `04:00`). Install the provided `systemd` templates ([haihire-backup.service](../../deploy/systemd/haihire-backup.service) and [haihire-backup.timer](../../deploy/systemd/haihire-backup.timer)):
+
+```bash
+sudo cp deploy/systemd/haihire-backup.service deploy/systemd/haihire-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now haihire-backup.timer
+systemctl list-timers haihire-backup.timer
+journalctl -u haihire-backup.service -n 50 --no-pager
+```
+
+Fallback `crontab` entry (if `systemd` timers are unavailable):
+
+```cron
+30 2 * * * cd /opt/haihire && /usr/bin/env pnpm db:backup >> /var/log/haihire-backup.log 2>&1
+```
+
+> Note: `cleanup-orphan-minio` does **not** require a host cron or extra container; [OrphanCleanupProcessor](../../apps/api/src/applications/orphan-cleanup.processor.ts) registers `daily-minio-orphan-sweep` (`0 4 * * *`) inside `haihire-prod-api`.

@@ -151,6 +151,27 @@ const backendEnvSchema = z
       (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
       z.coerce.number().int().min(0).default(30),
     ),
+    // Optional Centralized Error Tracking (Sentry / GlitchTip)
+    SENTRY_DSN: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().trim().url().optional(),
+    ),
+    SENTRY_WEB_DSN: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().trim().url().optional(),
+    ),
+    SENTRY_ENVIRONMENT: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().trim().optional(),
+    ),
+    SENTRY_RELEASE: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().trim().optional(),
+    ),
+    SENTRY_TRACES_SAMPLE_RATE: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.coerce.number().min(0).max(1).default(0),
+    ),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production" && data.SEED_DEMO_ON_BOOT) {

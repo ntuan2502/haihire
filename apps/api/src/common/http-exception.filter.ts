@@ -8,6 +8,9 @@ import {
 } from "@nestjs/common";
 import { APP_ERROR_CODES } from "@haihire/shared";
 import type { Response } from "express";
+import { correlationStorage } from "./middleware/correlation-id.middleware";
+import { sanitizeLogPath } from "./logger/sanitize-log-path";
+import { captureApiException } from "./sentry/sentry";
 
 function isNestValidationPayload(body: Record<string, unknown>): boolean {
   return (
@@ -24,6 +27,40 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
+    const request =
+      typeof ctx.getRequest === "function"
+        ? ctx.getRequest<{
+            method?: string;
+            originalUrl?: string;
+            url?: string;
+            baseUrl?: string;
+            route?: { path?: string };
+            headers?: Record<string, string | string[] | undefined>;
+            user?: { id?: string; organizationId?: string };
+          }>()
+        : undefined;
+
+    const getSentryContext = (statusCode: number) => {
+      const headerReqId = request?.headers?.["x-request-id"];
+      const requestId =
+        correlationStorage.getStore()?.requestId ||
+        (Array.isArray(headerReqId) ? headerReqId[0] : headerReqId) ||
+        undefined;
+      const route =
+        request?.route && typeof request.route.path === "string"
+          ? `${request.baseUrl || ""}${request.route.path}`
+          : sanitizeLogPath(
+              (request?.originalUrl || request?.url || "/").split("?")[0],
+            );
+      return {
+        requestId,
+        organizationId: request?.user?.organizationId,
+        userId: request?.user?.id,
+        method: request?.method,
+        route,
+        statusCode,
+      };
+    };
 
     // 1. Check for rate limit / throttler exception (including ESM/CJS hazard)
     const errObj = (
@@ -75,10 +112,17 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           code: APP_ERROR_CODES.VALIDATION_ERROR,
         });
       }
+      if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+        captureApiException(exception, getSentryContext(status));
+      }
       return response.status(status).json(body);
     }
 
     // 3. Unhandled exceptions
+    captureApiException(
+      exception,
+      getSentryContext(HttpStatus.INTERNAL_SERVER_ERROR),
+    );
     this.logger.error(
       "Unhandled Exception in GlobalExceptionFilter",
       exception instanceof Error ? exception.stack : String(exception),

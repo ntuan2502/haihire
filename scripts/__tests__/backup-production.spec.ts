@@ -124,6 +124,29 @@ describe("backup-production env resolution", () => {
       /Invalid BACKUP_RETENTION_DAYS/,
     );
   });
+
+  it("resolves off-site backup config when BACKUP_S3_BUCKET is set and rejects missing credentials", () => {
+    const dir = makeTempDir();
+    writeFileSync(
+      join(dir, ".env.production"),
+      [
+        "BACKUP_S3_BUCKET=haihire-offsite",
+        "BACKUP_S3_ENDPOINT=https://acct.r2.cloudflarestorage.com",
+        "BACKUP_S3_ACCESS_KEY_ID=ak",
+        "BACKUP_S3_SECRET_ACCESS_KEY=sk",
+        "BACKUP_S3_RETENTION_DAYS=45",
+      ].join("\n"),
+    );
+
+    const cfg = resolveConfig(dir, {});
+    expect(cfg.offsite?.bucket).toBe("haihire-offsite");
+    expect(cfg.offsite?.retentionDays).toBe(45);
+    expect(cfg.offsite?.region).toBe("auto");
+
+    const badDir = makeTempDir();
+    writeFileSync(join(badDir, ".env.production"), "BACKUP_S3_BUCKET=only\n");
+    expect(() => resolveConfig(badDir, {})).toThrow(/BACKUP_S3_ACCESS_KEY_ID/);
+  });
 });
 
 describe("archiveContainerDirectoryToTarGz", () => {

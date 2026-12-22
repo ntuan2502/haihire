@@ -3,6 +3,7 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ErrorFallback } from "./error-fallback";
 import { I18nProvider } from "@/i18n";
+import * as sentryClient from "@/lib/sentry-client";
 
 describe("ErrorFallback Component Tests", () => {
   const mockReset = vi.fn();
@@ -116,5 +117,30 @@ describe("ErrorFallback Component Tests", () => {
     expect(
       screen.getByRole("link", { name: /go home|về trang chủ/i }),
     ).toBeInTheDocument();
+  });
+
+  it("7. Reports caught boundary errors via captureWebException", () => {
+    const captureSpy = vi
+      .spyOn(sentryClient, "captureWebException")
+      .mockImplementation(() => {});
+    const errWithDigest = new Error("Render crash") as Error & {
+      digest?: string;
+    };
+    errWithDigest.digest = "DIGEST_99";
+
+    render(
+      <I18nProvider>
+        <ErrorFallback
+          error={errWithDigest}
+          reset={mockReset}
+          variant="compact"
+        />
+      </I18nProvider>,
+    );
+
+    expect(captureSpy).toHaveBeenCalledWith(errWithDigest, {
+      boundary: "compact",
+      digest: "DIGEST_99",
+    });
   });
 });

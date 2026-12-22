@@ -3,6 +3,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
+import {
+  pruneOffsiteBackups,
+  resolveOffsiteConfig,
+  uploadBackupsOffsite,
+  type OffsiteBackupConfig,
+} from "./lib/backup-offsite.ts";
 
 export interface BackupConfig {
   backupDir: string;
@@ -15,6 +21,7 @@ export interface BackupConfig {
   minioContainer: string;
   restoreDrill: boolean;
   pushgatewayUrl?: string;
+  offsite?: OffsiteBackupConfig;
 }
 
 export interface BackupResult {
@@ -23,6 +30,8 @@ export interface BackupResult {
   backupSqlFile?: string;
   minioBackupFile?: string;
   restoreDrillSuccess?: boolean;
+  offsiteSuccess?: boolean;
+  offsiteManifestKey?: string;
   error?: string;
 }
 
@@ -104,6 +113,7 @@ export function resolveConfig(
       (isProd ? "haihire-prod-minio" : "haihire-minio"),
     restoreDrill: targetEnv.BACKUP_RESTORE_DRILL !== "false",
     pushgatewayUrl: targetEnv.PUSHGATEWAY_URL?.replace(/\/$/, ""),
+    offsite: resolveOffsiteConfig(targetEnv),
   };
 }
 
@@ -183,9 +193,11 @@ export async function archiveContainerDirectoryToTarGz(
 async function pushBackupMetrics(
   pushgatewayUrl: string | undefined,
   success: boolean,
+  offsiteStatus: "success" | "failed" | "skipped" = "skipped",
 ): Promise<void> {
   if (!pushgatewayUrl) return;
   try {
+    const nowSeconds = Math.floor(Date.now() / 1000);
     const lines = [
       "# HELP haihire_backup_success Whether the latest backup completed successfully (1=yes, 0=no)",
       "# TYPE haihire_backup_success gauge",
@@ -195,8 +207,22 @@ async function pushBackupMetrics(
       lines.push(
         "# HELP haihire_backup_last_success_timestamp_seconds Unix timestamp of the last successful backup",
         "# TYPE haihire_backup_last_success_timestamp_seconds gauge",
-        `haihire_backup_last_success_timestamp_seconds ${Math.floor(Date.now() / 1000)}`,
+        `haihire_backup_last_success_timestamp_seconds ${nowSeconds}`,
       );
+    }
+    if (offsiteStatus !== "skipped") {
+      lines.push(
+        "# HELP haihire_backup_offsite_success Whether the latest off-site S3 backup upload completed successfully (1=yes, 0=no)",
+        "# TYPE haihire_backup_offsite_success gauge",
+        `haihire_backup_offsite_success ${offsiteStatus === "success" ? 1 : 0}`,
+      );
+      if (offsiteStatus === "success") {
+        lines.push(
+          "# HELP haihire_backup_offsite_last_success_timestamp_seconds Unix timestamp of the last successful off-site S3 backup",
+          "# TYPE haihire_backup_offsite_last_success_timestamp_seconds gauge",
+          `haihire_backup_offsite_last_success_timestamp_seconds ${nowSeconds}`,
+        );
+      }
     }
     await fetch(`${pushgatewayUrl}/metrics/job/haihire_backup`, {
       method: "POST",
@@ -275,6 +301,9 @@ export async function runBackup(): Promise<BackupResult> {
   console.log(
     `[Backup] ========================================================`,
   );
+
+  let offsiteStatus: "success" | "failed" | "skipped" = "skipped";
+  let offsiteManifestKey: string | undefined;
 
   try {
     // Step 1: Health / Pre-flight check on containers
@@ -607,10 +636,39 @@ export async function runBackup(): Promise<BackupResult> {
       );
     }
 
-    // Step 6: Prune Old Backups
+    // Step 5b: Optional Off-site S3-Compatible Upload & Remote Retention
+    if (config.offsite) {
+      offsiteStatus = "failed";
+      console.log(
+        `[Backup:Offsite] Uploading .dump, MinIO archive, and manifest to s3://${config.offsite.bucket}/${config.offsite.prefix}/${timestamp}/ (encrypted=${Boolean(config.offsite.encryptionKey)})...`,
+      );
+      const uploadRes = await uploadBackupsOffsite({
+        config: config.offsite,
+        timestamp,
+        dbName: config.dbName,
+        dumpPath: targetDumpPath,
+        minioPath: targetMinioPath,
+      });
+      offsiteManifestKey = uploadRes.manifestKey;
+      console.log(
+        `[Backup:Offsite] Uploaded ${uploadRes.uploadedKeys.length} object(s). Manifest: ${uploadRes.manifestKey}`,
+      );
+
+      const pruneRes = await pruneOffsiteBackups(config.offsite);
+      console.log(
+        `[Backup:Offsite] Retention prune complete (retentionDays=${config.offsite.retentionDays}, deleted=${pruneRes.deletedCount}).`,
+      );
+      offsiteStatus = "success";
+    } else {
+      console.log(
+        `[Backup:Offsite] Skipped (BACKUP_S3_BUCKET not configured).`,
+      );
+    }
+
+    // Step 6: Prune Old Local Backups
     pruneOldBackups(config.backupDir, config.retentionDays);
 
-    await pushBackupMetrics(config.pushgatewayUrl, true);
+    await pushBackupMetrics(config.pushgatewayUrl, true, offsiteStatus);
 
     console.log(
       `[Backup] ========================================================`,
@@ -619,6 +677,9 @@ export async function runBackup(): Promise<BackupResult> {
     console.log(`[Backup] PostgreSQL Dump: ${targetDumpPath}`);
     console.log(`[Backup] PostgreSQL SQL:  ${targetSqlPath}`);
     console.log(`[Backup] MinIO Archive:   ${targetMinioPath}`);
+    if (offsiteManifestKey) {
+      console.log(`[Backup] Off-site Manifest: ${offsiteManifestKey}`);
+    }
     console.log(
       `[Backup] ========================================================`,
     );
@@ -629,12 +690,19 @@ export async function runBackup(): Promise<BackupResult> {
       backupSqlFile: targetSqlPath,
       minioBackupFile: targetMinioPath,
       restoreDrillSuccess: restoreDrillPassed,
+      ...(offsiteStatus === "success"
+        ? { offsiteSuccess: true, offsiteManifestKey }
+        : {}),
     };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     console.error(`[Backup] Backup pipeline terminated with error:`, errorMsg);
-    await pushBackupMetrics(config.pushgatewayUrl, false);
-    return { success: false, error: errorMsg };
+    await pushBackupMetrics(config.pushgatewayUrl, false, offsiteStatus);
+    return {
+      success: false,
+      ...(offsiteStatus === "failed" ? { offsiteSuccess: false } : {}),
+      error: errorMsg,
+    };
   } finally {
     if (fs.existsSync(lockFilePath)) {
       try {

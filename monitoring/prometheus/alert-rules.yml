@@ -244,3 +244,29 @@ groups:
             Last successful production backup timestamp exceeds 26 hours (93600s).
             Verify automated backup cron execution and disk capacity immediately.
             See runbook: docs/runbooks/backup-and-restore.md
+
+      - alert: HaiHirePermanentPurgeDlqNotEmpty
+        expr: bullmq_queue_depth{queue="permanent-purge-dlq",state="waiting"} > 0
+        for: 5m
+        labels:
+          severity: critical
+          team: sre
+        annotations:
+          summary: "Permanent purge DLQ has {{ $value }} failed compliance job(s)"
+          description: |
+            Dead-letter queue permanent-purge-dlq contains waiting jobs for over 5 minutes.
+            Investigate Law 91/2025/QH15 auto-purge failures immediately.
+            See runbook: docs/runbooks/dlq-recovery.md
+
+      - alert: HaiHireBackupOffsiteFailed
+        expr: haihire_backup_offsite_success == 0
+        for: 5m
+        labels:
+          severity: critical
+          team: sre
+        annotations:
+          summary: "Latest off-site S3 production backup upload failed"
+          description: |
+            The most recent off-site backup upload or retention prune returned failure.
+            Verify BACKUP_S3_* credentials, bucket availability, and encryption settings.
+            See runbook: docs/runbooks/backup-and-restore.md

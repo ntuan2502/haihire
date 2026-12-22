@@ -3,6 +3,7 @@
 import { useEffect, useContext, useState } from "react";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { I18nContext, type TranslationKey } from "@/i18n";
+import { captureWebException } from "@/lib/sentry-client";
 import { AppButton } from "./app-button";
 
 export interface ErrorFallbackProps {
@@ -72,7 +73,8 @@ export function ErrorFallback({
 
   useEffect(() => {
     console.error("Error boundary caught:", error);
-  }, [error]);
+    captureWebException(error, { boundary: variant, digest: error.digest });
+  }, [error, variant]);
 
   const dict = FALLBACK_STRINGS[standaloneLocale];
 

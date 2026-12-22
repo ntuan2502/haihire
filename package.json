@@ -53,6 +53,7 @@
     "db:status": "pnpm --filter api run db:status",
     "db:generate": "pnpm --filter api run db:generate",
     "db:backup": "tsx scripts/backup-production.ts",
+    "db:backup:decrypt": "tsx scripts/decrypt-backup.ts",
     "docker:prod:up": "docker compose --env-file .env.production -f docker-compose.prod.yml up -d",
     "docker:prod:config": "docker compose --env-file .env.production -f docker-compose.prod.yml config",
     "version:sync": "tsx scripts/sync-version.ts",

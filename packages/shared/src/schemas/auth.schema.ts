@@ -91,6 +91,10 @@ export interface PublicAuthConfig {
   turnstileEnabled: boolean;
   turnstileSiteKey: string | null;
   emailVerificationRequired: boolean;
+  sentryDsn?: string | null;
+  sentryEnvironment?: string | null;
+  sentryRelease?: string | null;
+  sentryTracesSampleRate?: number;
 }
 
 export const deleteAccountSchema = z.object({

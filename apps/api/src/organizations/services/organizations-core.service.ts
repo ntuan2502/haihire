@@ -739,6 +739,81 @@ export class OrganizationsCoreService {
                 "Organization not found",
               );
             }
+
+            const targetLabel =
+              updateData.name ?? lockedBeforeOrg.name ?? orgId;
+            const coreFields = [
+              ...(updateData.name !== undefined ? ["name"] : []),
+              ...(updateData.slug !== undefined ? ["slug"] : []),
+              ...(updateData.rejectedApplicationRetentionDays !== undefined
+                ? ["rejectedApplicationRetentionDays"]
+                : []),
+            ];
+            const coreChanges =
+              coreFields.length > 0
+                ? computeAuditDiff(
+                    lockedBeforeOrg as unknown as Record<string, unknown>,
+                    {
+                      ...(updateData.name !== undefined
+                        ? { name: updateData.name }
+                        : {}),
+                      ...(updateData.slug !== undefined
+                        ? { slug: updateData.slug }
+                        : {}),
+                      ...(updateData.rejectedApplicationRetentionDays !==
+                      undefined
+                        ? {
+                            rejectedApplicationRetentionDays:
+                              updateData.rejectedApplicationRetentionDays,
+                          }
+                        : {}),
+                    },
+                    { fields: coreFields },
+                  )
+                : [];
+
+            if (coreChanges.length > 0) {
+              await this.auditLog?.logOrg(
+                orgId,
+                userId,
+                "ORG_UPDATED",
+                "ORGANIZATION",
+                Object.fromEntries(coreChanges.map((c) => [c.field, c.after])),
+                tx,
+                {
+                  targetId: orgId,
+                  targetLabel,
+                  changes: coreChanges,
+                  skipSse: true,
+                },
+              );
+              auditWritten = true;
+            }
+
+            if (Object.keys(localizationChanges).length > 0) {
+              const locDiffs = computeAuditDiff(
+                lockedBeforeOrg as unknown as Record<string, unknown>,
+                localizationChanges,
+                { fields: Object.keys(localizationChanges) },
+              );
+              if (locDiffs.length > 0) {
+                await this.auditLog?.logOrg(
+                  orgId,
+                  userId,
+                  "ORG_LOCALIZATION_UPDATED",
+                  "ORGANIZATION",
+                  localizationChanges,
+                  tx,
+                  {
+                    targetId: orgId,
+                    targetLabel,
+                    changes: locDiffs,
+                    skipSse: true,
+                  },
+                );
+                auditWritten = true;
+              }
+            }
           }
         });
       } catch (error: unknown) {
@@ -750,79 +825,6 @@ export class OrganizationsCoreService {
           );
         }
         throw error;
-      }
-
-      if (Object.keys(updateData).length > 0) {
-        const targetLabel = updateData.name ?? lockedBeforeOrg.name ?? orgId;
-        const coreFields = [
-          ...(updateData.name !== undefined ? ["name"] : []),
-          ...(updateData.slug !== undefined ? ["slug"] : []),
-          ...(updateData.rejectedApplicationRetentionDays !== undefined
-            ? ["rejectedApplicationRetentionDays"]
-            : []),
-        ];
-        const coreChanges =
-          coreFields.length > 0
-            ? computeAuditDiff(
-                lockedBeforeOrg as unknown as Record<string, unknown>,
-                {
-                  ...(updateData.name !== undefined
-                    ? { name: updateData.name }
-                    : {}),
-                  ...(updateData.slug !== undefined
-                    ? { slug: updateData.slug }
-                    : {}),
-                  ...(updateData.rejectedApplicationRetentionDays !== undefined
-                    ? {
-                        rejectedApplicationRetentionDays:
-                          updateData.rejectedApplicationRetentionDays,
-                      }
-                    : {}),
-                },
-                { fields: coreFields },
-              )
-            : [];
-
-        if (coreChanges.length > 0) {
-          await this.auditLog?.logOrg(
-            orgId,
-            userId,
-            "ORG_UPDATED",
-            "ORGANIZATION",
-            Object.fromEntries(coreChanges.map((c) => [c.field, c.after])),
-            undefined,
-            {
-              targetId: orgId,
-              targetLabel,
-              changes: coreChanges,
-            },
-          );
-          auditWritten = true;
-        }
-
-        if (Object.keys(localizationChanges).length > 0) {
-          const locDiffs = computeAuditDiff(
-            lockedBeforeOrg as unknown as Record<string, unknown>,
-            localizationChanges,
-            { fields: Object.keys(localizationChanges) },
-          );
-          if (locDiffs.length > 0) {
-            await this.auditLog?.logOrg(
-              orgId,
-              userId,
-              "ORG_LOCALIZATION_UPDATED",
-              "ORGANIZATION",
-              localizationChanges,
-              undefined,
-              {
-                targetId: orgId,
-                targetLabel,
-                changes: locDiffs,
-              },
-            );
-            auditWritten = true;
-          }
-        }
       }
     }
 

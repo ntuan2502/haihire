@@ -1,4 +1,4 @@
-# REST & SSE API Overview (`15` Controllers / `160` Endpoints)
+# REST & SSE API Overview (`15` Controllers / `163` Endpoints)
 
 HaiHire exposes a REST API plus one Server-Sent Events (SSE) stream from `apps/api` (`PORT=3001` default, routed by Caddy App Gateway in [deploy/caddy/Caddyfile](../../deploy/caddy/Caddyfile)).
 

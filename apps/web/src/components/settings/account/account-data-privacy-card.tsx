@@ -12,8 +12,15 @@ import { useI18n } from "@/i18n";
 import { authApi } from "@/lib/api";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
-export function AccountDataPrivacyCard() {
+export interface AccountDataPrivacyCardProps {
+  className?: string;
+}
+
+export function AccountDataPrivacyCard({
+  className,
+}: AccountDataPrivacyCardProps = {}) {
   const { t } = useI18n();
   const router = useRouter();
   const queryClient = useContext(QueryClientContext) ?? null;
@@ -117,7 +124,7 @@ export function AccountDataPrivacyCard() {
     <>
       <SettingsCard
         data-testid="account-data-privacy-card"
-        className="space-y-4 border-destructive/20"
+        className={cn("space-y-4 border-destructive/20", className)}
       >
         <div className="flex items-start gap-3 pb-4 border-b border-border">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary shrink-0">

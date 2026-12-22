@@ -75,6 +75,22 @@ export function useRestoreTrashItemMutation() {
 export function usePermanentDeleteTrashItemMutation() {
   const queryClient = useQueryClient();
 
+  const invalidateAffectedQueries = (entityType: TrashEntityType) => {
+    const entityPrefixes = ENTITY_INVALIDATION_KEYS[entityType];
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["trash"] }),
+      queryClient.invalidateQueries({
+        queryKey: ["organization", "nav-counts"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["organization", "audit-logs"],
+      }),
+      ...entityPrefixes.map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
+    ]);
+  };
+
   return useMutation<
     PermanentDeleteTrashResult,
     unknown,
@@ -82,20 +98,9 @@ export function usePermanentDeleteTrashItemMutation() {
   >({
     mutationFn: ({ entityType, id }) =>
       trashApi.permanentDelete(entityType, id),
-    onSuccess: (_data, variables) => {
-      const entityPrefixes = ENTITY_INVALIDATION_KEYS[variables.entityType];
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["trash"] }),
-        queryClient.invalidateQueries({
-          queryKey: ["organization", "nav-counts"],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["organization", "audit-logs"],
-        }),
-        ...entityPrefixes.map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      ]);
-    },
+    onSuccess: (_data, variables) =>
+      invalidateAffectedQueries(variables.entityType),
+    onError: (_err, variables) =>
+      invalidateAffectedQueries(variables.entityType),
   });
 }

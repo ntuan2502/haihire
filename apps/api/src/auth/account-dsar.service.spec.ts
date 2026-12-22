@@ -129,7 +129,16 @@ describe("AccountDsarService", () => {
     ]);
     emailLogTable = createMockTable([]);
     activityLogTable = createMockTable([]);
-    orgAuditLogTable = createMockTable([]);
+    orgAuditLogTable = createMockTable([
+      {
+        id: "audit-other-org",
+        organizationId: "org-member-only",
+        actorId: "user-1",
+        actorNameSnapshot: "Alice Nguyen",
+        actorEmailSnapshot: "alice@example.com",
+        action: "JOB_CREATED",
+      },
+    ]);
     platformAuditLogTable = createMockTable([]);
 
     mockPrisma = createMockPrismaService({
@@ -266,7 +275,9 @@ describe("AccountDsarService", () => {
     ).toBeUndefined();
     expect(emailLogTable.store).toHaveLength(0);
     expect(activityLogTable.store).toHaveLength(0);
-    expect(orgAuditLogTable.store).toHaveLength(0);
+    expect(
+      orgAuditLogTable.store.find((a) => a.id === "aud-1"),
+    ).toBeUndefined();
     expect(platformAuditLogTable.store).toHaveLength(1);
     expect(platformAuditLogTable.store[0]).toMatchObject({
       organizationId: "org-owned-trashed",
@@ -287,6 +298,12 @@ describe("AccountDsarService", () => {
     expect(inviteLinkUsageTable.store[0]?.userEmailSnapshot).toBe(
       "[deleted-user]",
     );
+    const preservedAudit = orgAuditLogTable.store.find(
+      (a) => a.id === "audit-other-org",
+    );
+    expect(preservedAudit).toBeDefined();
+    expect(preservedAudit?.actorNameSnapshot).toBeNull();
+    expect(preservedAudit?.actorEmailSnapshot).toBeNull();
     expect(userTable.store).toHaveLength(0);
   });
 });

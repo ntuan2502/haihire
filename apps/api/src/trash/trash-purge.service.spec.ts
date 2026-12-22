@@ -238,6 +238,7 @@ describe("TrashPurgeService", () => {
         candidateId: "cand-orphan",
         recipientEmail: "linh@example.com",
         recipientName: "Linh Tran",
+        subject: "Update on Linh Tran's application",
         body: "We regret to inform you...",
       },
       {
@@ -247,6 +248,7 @@ describe("TrashPurgeService", () => {
         candidateId: "cand-multi-app",
         recipientEmail: "minh@example.com",
         recipientName: "Minh Le",
+        subject: "Received Minh Le's application",
         body: "Application received",
       },
       {
@@ -383,6 +385,7 @@ describe("TrashPurgeService", () => {
     );
     expect(redactedEmail?.recipientEmail).toBe("[REDACTED]");
     expect(redactedEmail?.recipientName).toBe("[REDACTED]");
+    expect(redactedEmail?.subject).toBe("[REDACTED]");
     expect(redactedEmail?.body).toBe("[REDACTED]");
     expect(
       activityLogTable.store.find((a) => a.id === "act-rejected"),
@@ -466,6 +469,7 @@ describe("TrashPurgeService", () => {
       (e) => e.id === "email-trashed-recent",
     );
     expect(email?.recipientEmail).toBe("[REDACTED]");
+    expect(email?.subject).toBe("[REDACTED]");
     expect(email?.body).toBe("[REDACTED]");
     expect(
       activityLogTable.store.find((a) => a.id === "act-trashed-recent"),
@@ -486,8 +490,11 @@ describe("TrashPurgeService", () => {
       AUDIT_ACTIONS.APPLICATION_PERMANENTLY_DELETED,
       AUDIT_RESOURCES.APPLICATION,
       { entityType: "application", permanentlyDeleted: true },
-      undefined,
-      expect.objectContaining({ targetId: "app-trashed-recent" }),
+      expect.anything(),
+      expect.objectContaining({
+        targetId: "app-trashed-recent",
+        skipSse: true,
+      }),
     );
     expect(emit).toHaveBeenCalledWith({
       type: "APPLICATIONS_CHANGED",
@@ -516,5 +523,220 @@ describe("TrashPurgeService", () => {
 
     expect(queueAdd).not.toHaveBeenCalled();
     expect(deleteFile).not.toHaveBeenCalled();
+  });
+
+  it("preserves shared resume referenced by a recoverable soft-deleted candidate during manual app delete", async () => {
+    candidateTable.store.push({
+      id: "cand-trashed-shared",
+      organizationId: "org-1",
+      firstName: "Saved",
+      lastName: "Candidate",
+      email: "saved@example.com",
+      resumeUrl: "tenants/org-1/resumes/recent-trash.pdf",
+      deletedAt: daysAgo(2),
+    });
+
+    await service.permanentlyDeleteTrashItem(
+      "org-1",
+      "user-owner",
+      "ADMIN",
+      true,
+      "application",
+      "app-trashed-recent",
+    );
+
+    expect(
+      applicationTable.store.find((a) => a.id === "app-trashed-recent"),
+    ).toBeUndefined();
+    expect(queueAdd).not.toHaveBeenCalled();
+  });
+
+  it("locks application & candidate rows FOR UPDATE and skips concurrently reopened apps in Scope A", async () => {
+    const queryRawMock = vi.fn().mockResolvedValue([]);
+    (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw = queryRawMock;
+
+    // Simulate concurrent reopen between initial Scope A selection and per-app lock/recheck
+    let reopened = false;
+    const findFirstOrig = (
+      args:
+        | { where?: { id?: string; stage?: string; deletedAt?: null } }
+        | undefined,
+    ) => {
+      const id = args?.where?.id;
+      return (
+        applicationTable.store.find((r) => {
+          if (id && r.id !== id) return false;
+          if (args?.where?.stage && r.stage !== args.where.stage) return false;
+          if (args?.where?.deletedAt === null && r.deletedAt !== null) {
+            return false;
+          }
+          return true;
+        }) ?? null
+      );
+    };
+    vi.spyOn(mockPrisma.application, "findFirst").mockImplementation((async (
+      args:
+        | { where?: { id?: string; stage?: string; deletedAt?: null } }
+        | undefined,
+    ) => {
+      if (!reopened && args?.where?.id === "app-rejected-expired") {
+        reopened = true;
+        const row = applicationTable.store.find(
+          (a) => a.id === "app-rejected-expired",
+        );
+        if (row) {
+          row.stage = "INTERVIEW";
+          row.rejectedAt = null;
+        }
+      }
+      return findFirstOrig(args);
+    }) as never);
+
+    const result = await service.runScheduledPermanentPurgeSweep();
+
+    // Only app-rejected-null-date should be purged; reopened app-rejected-expired must remain
+    expect(result.rejectedApplicationsPurged).toBe(1);
+    expect(
+      applicationTable.store.find((a) => a.id === "app-rejected-expired"),
+    ).toBeDefined();
+    expect(
+      applicationTable.store.find((a) => a.id === "app-rejected-null-date"),
+    ).toBeUndefined();
+
+    const lockSqls = queryRawMock.mock.calls.map((call) => {
+      const arg = call[0] as
+        readonly string[] | { strings?: readonly string[] } | undefined;
+      return Array.isArray(arg)
+        ? arg.join(" ")
+        : ((arg as { strings?: readonly string[] } | undefined)?.strings?.join(
+            " ",
+          ) ?? "");
+    });
+    expect(
+      lockSqls.some(
+        (s) => s.includes('"application"') && s.includes("FOR UPDATE"),
+      ),
+    ).toBe(true);
+    expect(
+      lockSqls.some(
+        (s) => s.includes('"candidate"') && s.includes("FOR UPDATE"),
+      ),
+    ).toBe(true);
+  });
+
+  it("cursor-paginates screeningAnswers scan beyond 1,000 rows and drains sweep batches beyond 200 rows", async () => {
+    // 1. Seed 1,001 screeningAnswers rows where row #1001 holds the shared file reference
+    const screeningRows = Array.from({ length: 1001 }, (_, idx) => ({
+      id: `app-scr-${String(idx).padStart(4, "0")}`,
+      organizationId: "org-1",
+      screeningAnswers:
+        idx === 1000
+          ? { portfolio: "tenants/org-1/resumes/recent-trash.pdf" }
+          : { note: "ok" },
+    }));
+    const findManyCalls: Array<{
+      lastId?: string;
+      take?: number;
+    }> = [];
+    vi.spyOn(mockPrisma.application, "findMany").mockImplementation((async (
+      args:
+        | {
+            where?: {
+              screeningAnswers?: unknown;
+              id?: { gt?: string };
+            };
+            take?: number;
+          }
+        | undefined,
+    ) => {
+      if (args?.where?.screeningAnswers) {
+        const gt = args.where.id?.gt;
+        findManyCalls.push({ lastId: gt, take: args.take });
+        const filtered = gt
+          ? screeningRows.filter((r) => r.id > gt)
+          : screeningRows;
+        return filtered.slice(0, args.take ?? 1000);
+      }
+      return applicationTable.store;
+    }) as never);
+
+    await service.permanentlyDeleteTrashItem(
+      "org-1",
+      "user-owner",
+      "ADMIN",
+      true,
+      "application",
+      "app-trashed-recent",
+    );
+
+    expect(findManyCalls.length).toBe(2);
+    expect(queueAdd).not.toHaveBeenCalled();
+
+    // 2. Seed 205 expired trashed applications and verify drainIdBatches drains across 2 batches (200 + 5)
+    applicationTable.store.length = 0;
+    for (let i = 0; i < 205; i++) {
+      applicationTable.store.push({
+        id: `app-exp-${String(i).padStart(3, "0")}`,
+        organizationId: "org-1",
+        jobId: "job-active",
+        candidateId: "cand-multi-app",
+        stage: "APPLIED",
+        talentPoolConsent: false,
+        rejectedAt: null,
+        updatedAt: daysAgo(40),
+        resumeUrl: null,
+        screeningAnswers: null,
+        deletedAt: daysAgo(40),
+      });
+    }
+    const sweepBatchSizes: number[] = [];
+    vi.spyOn(mockPrisma.application, "findMany").mockImplementation((async (
+      args:
+        | {
+            where?: {
+              stage?: string;
+              deletedAt?: { lt?: Date };
+              id?: { gt?: string };
+              screeningAnswers?: unknown;
+              jobId?: string;
+            };
+            take?: number;
+          }
+        | undefined,
+    ) => {
+      if (
+        args?.where?.screeningAnswers ||
+        args?.where?.stage ||
+        args?.where?.jobId
+      ) {
+        return [];
+      }
+      if (args?.where?.deletedAt?.lt) {
+        const gt = args.where.id?.gt;
+        const matches = applicationTable.store
+          .filter((r) => {
+            if (!r.deletedAt) return false;
+            if (
+              (r.deletedAt as Date).getTime() >=
+              args.where!.deletedAt!.lt!.getTime()
+            ) {
+              return false;
+            }
+            return !gt || String(r.id) > gt;
+          })
+          .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+          .slice(0, args.take ?? 200);
+        if (typeof args.where.id === "string") {
+          return applicationTable.store.filter((r) => r.id === args.where!.id);
+        }
+        sweepBatchSizes.push(matches.length);
+        return matches;
+      }
+      return applicationTable.store;
+    }) as never);
+    const sweepRes = await service.runScheduledPermanentPurgeSweep();
+    expect(sweepBatchSizes).toEqual([200, 5]);
+    expect(sweepRes.expiredTrashItemsPurged).toBeGreaterThanOrEqual(205);
+    expect(applicationTable.store).toHaveLength(0);
   });
 });

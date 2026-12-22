@@ -382,4 +382,56 @@ describe("TrashSettingsPage", () => {
     });
     expect(mockToastSuccess).toHaveBeenCalled();
   });
+
+  it("clamps page back to totalPages when a cascading deletion empties the current page", async () => {
+    const initialItems = mockTrashData.current!.items;
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      items: initialItems,
+      total: 25,
+      page: 1,
+      limit: 20,
+      totalPages: 2,
+    };
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: viLocale.common.next }));
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+      page: 2,
+      limit: 20,
+    });
+
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      items: [],
+      total: 15,
+      page: 2,
+      limit: 20,
+      totalPages: 1,
+    };
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+          <TrashSettingsPage />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+        page: 1,
+        limit: 20,
+      });
+    });
+  });
 });

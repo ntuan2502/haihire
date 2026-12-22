@@ -414,6 +414,13 @@ export class AccountDsarService {
         });
       }
 
+      if (typeof tx.organizationAuditLog?.updateMany === "function") {
+        await tx.organizationAuditLog.updateMany({
+          where: { actorId: userId },
+          data: { actorNameSnapshot: null, actorEmailSnapshot: null },
+        });
+      }
+
       if (typeof tx.userSession?.updateMany === "function") {
         await tx.userSession.updateMany({
           where: { userId, revokedAt: null },

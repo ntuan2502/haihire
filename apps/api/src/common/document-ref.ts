@@ -67,7 +67,7 @@ interface DocumentRefClient {
       where: {
         organizationId: string;
         resumeUrl: string;
-        deletedAt: null;
+        deletedAt?: null;
       };
       select: { id: true };
     }) => Promise<unknown>;
@@ -101,6 +101,7 @@ export async function hasRemainingDocumentUrlReference(
   tx: unknown,
   organizationId: string,
   url: string,
+  options?: { includeSoftDeletedCandidates?: boolean },
 ): Promise<boolean> {
   if (!tx || !organizationId || !url) return false;
   const db = tx as DocumentRefClient;
@@ -110,7 +111,7 @@ export async function hasRemainingDocumentUrlReference(
       where: {
         organizationId,
         resumeUrl: url,
-        deletedAt: null,
+        ...(options?.includeSoftDeletedCandidates ? {} : { deletedAt: null }),
       },
       select: { id: true },
     });

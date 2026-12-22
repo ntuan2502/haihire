@@ -81,6 +81,22 @@ export class TrashPurgeService {
       : <T>(fn: (db: PrismaService) => Promise<T>) => fn(this.prisma);
   }
 
+  private async drainIdBatches(
+    fetchBatch: (lastId?: string) => Promise<Array<{ id: string }>>,
+    onBatch: (batch: Array<{ id: string }>) => Promise<void>,
+  ): Promise<void> {
+    let lastId: string | undefined;
+    while (true) {
+      const batch = await fetchBatch(lastId);
+      if (batch.length === 0) break;
+      await onBatch(batch);
+      if (batch.length < TRASH_PURGE_BATCH_SIZE) break;
+      const nextLastId = batch[batch.length - 1]?.id;
+      if (!nextLastId || nextLastId === lastId) break;
+      lastId = nextLastId;
+    }
+  }
+
   async purgeOrganizationPermanently(
     orgId: string,
     actorId: string,
@@ -164,88 +180,91 @@ export class TrashPurgeService {
     const now = toInstant();
     const bucketName = this.getBucketName();
 
-    const { s3Urls, targetLabel } = await runInTransaction(
-      this.prisma,
-      async (tx) => {
-        if (entityType === "interview") {
-          const item = await tx.interview.findFirst({
-            where: { id, organizationId, deletedAt: { not: null } },
-            select: { id: true, interviewer: true, round: true },
-          });
-          if (!item) {
-            throw new AppNotFoundException(
-              APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
-              "Trashed interview not found.",
-            );
-          }
-          await tx.interview.deleteMany({ where: { id, organizationId } });
-          return {
-            s3Urls: [] as string[],
-            targetLabel: `Round ${item.round ?? 1} — ${item.interviewer || item.id}`,
-          };
-        }
+    const { s3Urls } = await runInTransaction(this.prisma, async (tx) => {
+      const hasRaw =
+        typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function";
+      let collectedS3Urls: string[] = [];
+      let targetLabel = id;
 
-        if (entityType === "tracking_link") {
-          const item = await tx.trackingLink.findFirst({
-            where: { id, organizationId, deletedAt: { not: null } },
-            select: { id: true, name: true },
-          });
-          if (!item) {
-            throw new AppNotFoundException(
-              APP_ERROR_CODES.TRACKING_LINK_NOT_FOUND,
-              "Trashed tracking link not found.",
-            );
-          }
-          await tx.trackingLink.deleteMany({ where: { id, organizationId } });
-          return { s3Urls: [] as string[], targetLabel: item.name || item.id };
+      if (entityType === "interview") {
+        if (hasRaw) {
+          await tx.$queryRaw`SELECT "id" FROM "interview" WHERE "id" = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`;
         }
-
-        if (entityType === "application") {
-          const existing = await tx.application.findFirst({
-            where: { id, organizationId, deletedAt: { not: null } },
-            select: { id: true },
-          });
-          if (!existing) {
-            throw new AppNotFoundException(
-              APP_ERROR_CODES.APPLICATION_NOT_FOUND,
-              "Trashed application not found.",
-            );
-          }
-          const purged = await purgeApplicationUnit(
-            tx,
-            organizationId,
-            id,
-            now,
-            bucketName,
-            { pruneOrphanCandidate: false },
+        const item = await tx.interview.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: { id: true, interviewer: true, round: true },
+        });
+        if (!item) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
+            "Trashed interview not found.",
           );
-          return { s3Urls: purged.s3Urls, targetLabel: id };
         }
-
-        if (entityType === "candidate") {
-          const existing = await tx.candidate.findFirst({
-            where: { id, organizationId, deletedAt: { not: null } },
-            select: { id: true, firstName: true, lastName: true, email: true },
-          });
-          if (!existing) {
-            throw new AppNotFoundException(
-              APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
-              "Trashed candidate not found.",
-            );
-          }
-          const urls = await purgeCandidateRecords(
-            tx,
-            organizationId,
-            id,
-            now,
-            bucketName,
+        await tx.interview.deleteMany({ where: { id, organizationId } });
+        targetLabel = `Round ${item.round ?? 1} — ${item.interviewer || item.id}`;
+      } else if (entityType === "tracking_link") {
+        if (hasRaw) {
+          await tx.$queryRaw`SELECT "id" FROM "tracking_link" WHERE "id" = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`;
+        }
+        const item = await tx.trackingLink.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: { id: true, name: true },
+        });
+        if (!item) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.TRACKING_LINK_NOT_FOUND,
+            "Trashed tracking link not found.",
           );
-          const label =
-            [existing.firstName, existing.lastName].filter(Boolean).join(" ") ||
-            existing.id;
-          return { s3Urls: urls, targetLabel: label };
         }
-
+        await tx.trackingLink.deleteMany({ where: { id, organizationId } });
+        targetLabel = item.name || item.id;
+      } else if (entityType === "application") {
+        const purged = await purgeApplicationUnit(
+          tx,
+          organizationId,
+          id,
+          now,
+          bucketName,
+          {
+            pruneOrphanCandidate: false,
+            eligibilityWhere: { deletedAt: { not: null } },
+          },
+        );
+        if (!purged.purged) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+            "Trashed application not found.",
+          );
+        }
+        collectedS3Urls = purged.s3Urls;
+      } else if (entityType === "candidate") {
+        if (hasRaw) {
+          await tx.$queryRaw`SELECT "id" FROM "candidate" WHERE "id" = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`;
+        }
+        const existing = await tx.candidate.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: { id: true, firstName: true, lastName: true, email: true },
+        });
+        if (!existing) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+            "Trashed candidate not found.",
+          );
+        }
+        collectedS3Urls = await purgeCandidateRecords(
+          tx,
+          organizationId,
+          id,
+          now,
+          bucketName,
+        );
+        targetLabel =
+          [existing.firstName, existing.lastName].filter(Boolean).join(" ") ||
+          existing.id;
+      } else {
+        if (hasRaw) {
+          await tx.$queryRaw`SELECT "id" FROM "job" WHERE "id" = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`;
+        }
         const job = await tx.job.findFirst({
           where: { id, organizationId, deletedAt: { not: null } },
           select: { id: true, title: true },
@@ -263,7 +282,6 @@ export class TrashPurgeService {
                 select: { id: true },
               })
             : [];
-        const collectedUrls: string[] = [];
         for (const app of jobApps) {
           const purged = await purgeApplicationUnit(
             tx,
@@ -273,22 +291,24 @@ export class TrashPurgeService {
             bucketName,
             { pruneOrphanCandidate: false },
           );
-          collectedUrls.push(...purged.s3Urls);
+          collectedS3Urls.push(...purged.s3Urls);
         }
         await tx.job.deleteMany({ where: { id, organizationId } });
-        return { s3Urls: collectedUrls, targetLabel: job.title || job.id };
-      },
-    );
+        targetLabel = job.title || job.id;
+      }
 
-    await this.auditLog?.logOrg(
-      organizationId,
-      actorId,
-      TRASH_DELETE_AUDIT_ACTION[entityType],
-      TRASH_DELETE_AUDIT_RESOURCE[entityType],
-      { entityType, permanentlyDeleted: true },
-      undefined,
-      { targetId: id, targetLabel },
-    );
+      await this.auditLog?.logOrg(
+        organizationId,
+        actorId,
+        TRASH_DELETE_AUDIT_ACTION[entityType],
+        TRASH_DELETE_AUDIT_RESOURCE[entityType],
+        { entityType, permanentlyDeleted: true },
+        tx,
+        { targetId: id, targetLabel, skipSse: true },
+      );
+
+      return { s3Urls: collectedS3Urls };
+    });
 
     const runWithTenant =
       typeof this.prisma.withTenantRls === "function"
@@ -349,35 +369,48 @@ export class TrashPurgeService {
       const rejectedCutoff = new Date(now.getTime() - retentionDays * DAY_MS);
       const s3Urls: string[] = [];
 
-      // Scope A: Rejected non-consenting applications past retention window (Law 91/2025/QH15 Art. 25(1))
-      const expiredRejectedApps = await runWithBypass((db) =>
-        db.application.findMany({
-          where: {
-            organizationId: org.id,
-            stage: "REJECTED",
-            talentPoolConsent: false,
-            deletedAt: null,
-            OR: [
-              { rejectedAt: { lt: rejectedCutoff } },
-              { rejectedAt: null, updatedAt: { lt: rejectedCutoff } },
-            ],
-          },
-          select: { id: true },
-          take: TRASH_PURGE_BATCH_SIZE,
-        }),
-      );
-      for (const app of expiredRejectedApps) {
-        const purged = await runWithBypass((db) =>
-          purgeApplicationUnit(db, org.id, app.id, now, bucketName, {
-            pruneOrphanCandidate: true,
-          }),
-        );
-        result.rejectedApplicationsPurged += 1;
-        if (purged.candidatePurged) result.orphanCandidatesPurged += 1;
-        s3Urls.push(...purged.s3Urls);
-      }
+      const rejectedEligibilityWhere = {
+        stage: "REJECTED" as const,
+        talentPoolConsent: false,
+        deletedAt: null,
+        OR: [
+          { rejectedAt: { lt: rejectedCutoff } },
+          { rejectedAt: null, updatedAt: { lt: rejectedCutoff } },
+        ],
+      };
 
-      // Scope B: Expired 30-day soft-deleted records in safe parent-child order
+      // Scope A: Rejected non-consenting applications past retention window (Law 91/2025/QH15 Art. 25(1))
+      await this.drainIdBatches(
+        (lastId) =>
+          runWithBypass((db) =>
+            db.application.findMany({
+              where: {
+                organizationId: org.id,
+                ...rejectedEligibilityWhere,
+                ...(lastId ? { id: { gt: lastId } } : {}),
+              },
+              select: { id: true },
+              orderBy: { id: "asc" },
+              take: TRASH_PURGE_BATCH_SIZE,
+            }),
+          ),
+        async (batch) => {
+          for (const app of batch) {
+            const purged = await runWithBypass((db) =>
+              purgeApplicationUnit(db, org.id, app.id, now, bucketName, {
+                pruneOrphanCandidate: true,
+                eligibilityWhere: rejectedEligibilityWhere,
+              }),
+            );
+            if (!purged.purged) continue;
+            result.rejectedApplicationsPurged += 1;
+            if (purged.candidatePurged) result.orphanCandidatesPurged += 1;
+            s3Urls.push(...purged.s3Urls);
+          }
+        },
+      );
+
+      // Scope B: Expired 30-day soft-deleted records in safe child-to-parent order
       const expiredInterviews = await runWithBypass((db) =>
         db.interview.deleteMany({
           where: { organizationId: org.id, deletedAt: { lt: trashCutoff } },
@@ -385,22 +418,34 @@ export class TrashPurgeService {
       );
       result.expiredTrashItemsPurged += expiredInterviews.count ?? 0;
 
-      const expiredApps = await runWithBypass((db) =>
-        db.application.findMany({
-          where: { organizationId: org.id, deletedAt: { lt: trashCutoff } },
-          select: { id: true },
-          take: TRASH_PURGE_BATCH_SIZE,
-        }),
+      await this.drainIdBatches(
+        (lastId) =>
+          runWithBypass((db) =>
+            db.application.findMany({
+              where: {
+                organizationId: org.id,
+                deletedAt: { lt: trashCutoff },
+                ...(lastId ? { id: { gt: lastId } } : {}),
+              },
+              select: { id: true },
+              orderBy: { id: "asc" },
+              take: TRASH_PURGE_BATCH_SIZE,
+            }),
+          ),
+        async (batch) => {
+          for (const app of batch) {
+            const purged = await runWithBypass((db) =>
+              purgeApplicationUnit(db, org.id, app.id, now, bucketName, {
+                pruneOrphanCandidate: false,
+                eligibilityWhere: { deletedAt: { lt: trashCutoff } },
+              }),
+            );
+            if (!purged.purged) continue;
+            result.expiredTrashItemsPurged += 1;
+            s3Urls.push(...purged.s3Urls);
+          }
+        },
       );
-      for (const app of expiredApps) {
-        const purged = await runWithBypass((db) =>
-          purgeApplicationUnit(db, org.id, app.id, now, bucketName, {
-            pruneOrphanCandidate: false,
-          }),
-        );
-        result.expiredTrashItemsPurged += 1;
-        s3Urls.push(...purged.s3Urls);
-      }
 
       const expiredLinks = await runWithBypass((db) =>
         db.trackingLink.deleteMany({
@@ -409,48 +454,111 @@ export class TrashPurgeService {
       );
       result.expiredTrashItemsPurged += expiredLinks.count ?? 0;
 
-      const expiredCandidates = await runWithBypass((db) =>
-        db.candidate.findMany({
-          where: { organizationId: org.id, deletedAt: { lt: trashCutoff } },
-          select: { id: true },
-          take: TRASH_PURGE_BATCH_SIZE,
-        }),
-      );
-      for (const cand of expiredCandidates) {
-        const candUrls = await runWithBypass((db) =>
-          purgeCandidateRecords(db, org.id, cand.id, now, bucketName),
-        );
-        result.expiredTrashItemsPurged += 1;
-        s3Urls.push(...candUrls);
-      }
-
-      const expiredJobs = await runWithBypass((db) =>
-        db.job.findMany({
-          where: { organizationId: org.id, deletedAt: { lt: trashCutoff } },
-          select: { id: true },
-          take: TRASH_PURGE_BATCH_SIZE,
-        }),
-      );
-      for (const job of expiredJobs) {
-        const jobApps = await runWithBypass((db) =>
-          db.application.findMany({
-            where: { organizationId: org.id, jobId: job.id },
-            select: { id: true },
-          }),
-        );
-        for (const app of jobApps) {
-          const purged = await runWithBypass((db) =>
-            purgeApplicationUnit(db, org.id, app.id, now, bucketName, {
-              pruneOrphanCandidate: false,
+      await this.drainIdBatches(
+        (lastId) =>
+          runWithBypass((db) =>
+            db.candidate.findMany({
+              where: {
+                organizationId: org.id,
+                deletedAt: { lt: trashCutoff },
+                ...(lastId ? { id: { gt: lastId } } : {}),
+              },
+              select: { id: true },
+              orderBy: { id: "asc" },
+              take: TRASH_PURGE_BATCH_SIZE,
             }),
-          );
-          s3Urls.push(...purged.s3Urls);
-        }
-        await runWithBypass((db) =>
-          db.job.deleteMany({ where: { id: job.id, organizationId: org.id } }),
-        );
-        result.expiredTrashItemsPurged += 1;
-      }
+          ),
+        async (batch) => {
+          for (const cand of batch) {
+            const purged = await runWithBypass(async (db) => {
+              if (
+                typeof (db as { $queryRaw?: unknown }).$queryRaw === "function"
+              ) {
+                await db.$queryRaw`SELECT "id" FROM "candidate" WHERE "id" = ${cand.id} AND "organizationId" = ${org.id} FOR UPDATE`;
+              }
+              const stillExpired = await db.candidate.findFirst({
+                where: {
+                  id: cand.id,
+                  organizationId: org.id,
+                  deletedAt: { lt: trashCutoff },
+                },
+                select: { id: true },
+              });
+              if (!stillExpired) return { purged: false, urls: [] as string[] };
+              const urls = await purgeCandidateRecords(
+                db,
+                org.id,
+                cand.id,
+                now,
+                bucketName,
+              );
+              return { purged: true, urls };
+            });
+            if (!purged.purged) continue;
+            result.expiredTrashItemsPurged += 1;
+            s3Urls.push(...purged.urls);
+          }
+        },
+      );
+
+      await this.drainIdBatches(
+        (lastId) =>
+          runWithBypass((db) =>
+            db.job.findMany({
+              where: {
+                organizationId: org.id,
+                deletedAt: { lt: trashCutoff },
+                ...(lastId ? { id: { gt: lastId } } : {}),
+              },
+              select: { id: true },
+              orderBy: { id: "asc" },
+              take: TRASH_PURGE_BATCH_SIZE,
+            }),
+          ),
+        async (batch) => {
+          for (const job of batch) {
+            const purged = await runWithBypass(async (db) => {
+              if (
+                typeof (db as { $queryRaw?: unknown }).$queryRaw === "function"
+              ) {
+                await db.$queryRaw`SELECT "id" FROM "job" WHERE "id" = ${job.id} AND "organizationId" = ${org.id} FOR UPDATE`;
+              }
+              const stillExpired = await db.job.findFirst({
+                where: {
+                  id: job.id,
+                  organizationId: org.id,
+                  deletedAt: { lt: trashCutoff },
+                },
+                select: { id: true },
+              });
+              if (!stillExpired) return { purged: false, urls: [] as string[] };
+              const jobApps = await db.application.findMany({
+                where: { organizationId: org.id, jobId: job.id },
+                select: { id: true },
+              });
+              const urls: string[] = [];
+              for (const app of jobApps) {
+                const appPurge = await purgeApplicationUnit(
+                  db,
+                  org.id,
+                  app.id,
+                  now,
+                  bucketName,
+                  { pruneOrphanCandidate: false },
+                );
+                urls.push(...appPurge.s3Urls);
+              }
+              await db.job.deleteMany({
+                where: { id: job.id, organizationId: org.id },
+              });
+              return { purged: true, urls };
+            });
+            if (!purged.purged) continue;
+            result.expiredTrashItemsPurged += 1;
+            s3Urls.push(...purged.urls);
+          }
+        },
+      );
 
       result.s3ObjectsQueued += await dereferenceS3ObjectsSafely({
         runWithDb: runWithBypass,
@@ -465,21 +573,30 @@ export class TrashPurgeService {
     }
 
     // Scope B (final step): expired soft-deleted organizations (>30 days)
-    const expiredOrgs = await runWithBypass((db) =>
-      db.organization.findMany({
-        where: { deletedAt: { lt: trashCutoff } },
-        select: { id: true },
-        take: TRASH_PURGE_BATCH_SIZE,
-      }),
+    await this.drainIdBatches(
+      (lastId) =>
+        runWithBypass((db) =>
+          db.organization.findMany({
+            where: {
+              deletedAt: { lt: trashCutoff },
+              ...(lastId ? { id: { gt: lastId } } : {}),
+            },
+            select: { id: true },
+            orderBy: { id: "asc" },
+            take: TRASH_PURGE_BATCH_SIZE,
+          }),
+        ),
+      async (batch) => {
+        for (const org of batch) {
+          await this.purgeOrganizationPermanently(
+            org.id,
+            "SYSTEM",
+            "expired-30d-trash",
+          );
+          result.expiredOrganizationsPurged += 1;
+        }
+      },
     );
-    for (const org of expiredOrgs) {
-      await this.purgeOrganizationPermanently(
-        org.id,
-        "SYSTEM",
-        "expired-30d-trash",
-      );
-      result.expiredOrganizationsPurged += 1;
-    }
 
     return result;
   }

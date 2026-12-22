@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertCircle, Info, RotateCcw, Trash2, User } from "lucide-react";
 import {
   PERMANENT_PURGE_HOUR_LABEL,
@@ -76,6 +76,24 @@ export default function TrashSettingsPage() {
   );
   const restoreMutation = useRestoreTrashItemMutation();
   const permanentDeleteMutation = usePermanentDeleteTrashItemMutation();
+
+  const serverTotalItems =
+    data?.total ??
+    (selectedType === "all"
+      ? (data?.allowedTypes ?? []).reduce(
+          (sum, type) => sum + (data?.counts?.[type] ?? 0),
+          0,
+        )
+      : (data?.counts?.[selectedType] ?? data?.items?.length ?? 0));
+  const serverTotalPages =
+    data?.totalPages ?? Math.max(1, Math.ceil(serverTotalItems / pageSize));
+
+  useEffect(() => {
+    if (!data || isPlaceholderData) return;
+    if (page > serverTotalPages) {
+      setPage(Math.max(1, serverTotalPages));
+    }
+  }, [data, isPlaceholderData, page, serverTotalPages]);
 
   const handleTypeChange = (nextType: "all" | TrashEntityType) => {
     setSelectedType(nextType);

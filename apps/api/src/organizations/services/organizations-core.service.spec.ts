@@ -1164,9 +1164,10 @@ describe("OrganizationsCoreService", () => {
         "ORG_UPDATED",
         "ORGANIZATION",
         { rejectedApplicationRetentionDays: 60 },
-        undefined,
+        expect.anything(),
         expect.objectContaining({
           targetId: "org-1",
+          skipSse: true,
           changes: [
             expect.objectContaining({
               field: "rejectedApplicationRetentionDays",
@@ -1181,6 +1182,18 @@ describe("OrganizationsCoreService", () => {
         rejectedApplicationRetentionDays: 90,
       });
       expect(adminUpdated?.rejectedApplicationRetentionDays).toBe(90);
+
+      // Audit failure rolls back retention policy update atomically
+      logOrg.mockRejectedValueOnce(new Error("Audit insert failed"));
+      await expect(
+        auditedService.updateMyOrg("user-owner", {
+          rejectedApplicationRetentionDays: 120,
+        }),
+      ).rejects.toThrow("Audit insert failed");
+      expect(
+        organizationTable.store.find((o) => o.id === "org-1")
+          ?.rejectedApplicationRetentionDays,
+      ).toBe(90);
     });
 
     it("rejects non-OWNER/non-ADMIN roles trying to update retention days", async () => {

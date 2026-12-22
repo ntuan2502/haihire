@@ -62,14 +62,17 @@ export class AbuseGuardService {
       await this.assertUserEmailVerified(userId);
     }
 
+    const db = tx ?? this.prisma;
     const maxOwned = env.MAX_OWNED_ORGS_PER_USER;
-    if (maxOwned <= 0) {
-      return;
+    if (
+      (tx || maxOwned > 0) &&
+      typeof (db as { $queryRaw?: unknown }).$queryRaw === "function"
+    ) {
+      await db.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
     }
 
-    const db = tx ?? this.prisma;
-    if (typeof (db as { $queryRaw?: unknown }).$queryRaw === "function") {
-      await db.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
+    if (maxOwned <= 0) {
+      return;
     }
 
     const ownedCount = await db.organization.count({

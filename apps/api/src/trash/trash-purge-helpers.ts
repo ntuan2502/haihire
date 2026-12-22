@@ -18,6 +18,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const REDACTED_VALUE = "[REDACTED]";
 export const TRASH_PURGE_BATCH_SIZE = 200;
+export const SCREENING_REF_SCAN_BATCH_SIZE = 1000;
 
 export interface PermanentPurgeSweepResult {
   scannedOrgs: number;
@@ -85,6 +86,7 @@ export async function redactEmailLogsForScope(
     data: {
       recipientEmail: REDACTED_VALUE,
       recipientName: REDACTED_VALUE,
+      subject: REDACTED_VALUE,
       body: REDACTED_VALUE,
       updatedAt: now,
     },
@@ -97,10 +99,21 @@ export async function purgeApplicationUnit(
   applicationId: string,
   now: Date,
   bucketName: string,
-  opts: { pruneOrphanCandidate: boolean },
-): Promise<{ candidatePurged: boolean; s3Urls: string[] }> {
+  opts: {
+    pruneOrphanCandidate: boolean;
+    eligibilityWhere?: Prisma.ApplicationWhereInput;
+  },
+): Promise<{ purged: boolean; candidatePurged: boolean; s3Urls: string[] }> {
+  if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+    await tx.$queryRaw`SELECT "id" FROM "application" WHERE "id" = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`;
+  }
+
   const app = await tx.application.findFirst({
-    where: { id: applicationId, organizationId },
+    where: {
+      ...(opts.eligibilityWhere ?? {}),
+      id: applicationId,
+      organizationId,
+    },
     select: {
       id: true,
       candidateId: true,
@@ -109,7 +122,7 @@ export async function purgeApplicationUnit(
     },
   });
   if (!app) {
-    return { candidatePurged: false, s3Urls: [] };
+    return { purged: false, candidatePurged: false, s3Urls: [] };
   }
 
   const s3Urls = collectApplicationS3Urls(app, bucketName);
@@ -132,6 +145,9 @@ export async function purgeApplicationUnit(
 
   let candidatePurged = false;
   if (opts.pruneOrphanCandidate && app.candidateId) {
+    if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+      await tx.$queryRaw`SELECT "id" FROM "candidate" WHERE "id" = ${app.candidateId} AND "organizationId" = ${organizationId} FOR UPDATE`;
+    }
     const remainingApps = await tx.application.count({
       where: { organizationId, candidateId: app.candidateId },
     });
@@ -148,7 +164,7 @@ export async function purgeApplicationUnit(
     }
   }
 
-  return { candidatePurged, s3Urls };
+  return { purged: true, candidatePurged, s3Urls };
 }
 
 export async function purgeCandidateRecords(
@@ -255,20 +271,29 @@ export async function dereferenceS3ObjectsSafely(params: {
     objectsToDelete = await runWithDb(async (db) => {
       const activeScreeningKeys = new Set<string>();
       if (typeof db.application?.findMany === "function") {
-        const appsWithAnswers = await db.application.findMany({
-          where: {
-            organizationId,
-            screeningAnswers: { not: Prisma.DbNull },
-          },
-          select: { screeningAnswers: true },
-          take: 5000,
-        });
-        for (const row of appsWithAnswers) {
-          extractScreeningFileReferences(
-            row.screeningAnswers,
-            bucketName,
-            activeScreeningKeys,
-          );
+        let lastId: string | undefined;
+        while (true) {
+          const appsWithAnswers = await db.application.findMany({
+            where: {
+              organizationId,
+              screeningAnswers: { not: Prisma.DbNull },
+              ...(lastId ? { id: { gt: lastId } } : {}),
+            },
+            select: { id: true, screeningAnswers: true },
+            orderBy: { id: "asc" },
+            take: SCREENING_REF_SCAN_BATCH_SIZE,
+          });
+          for (const row of appsWithAnswers) {
+            extractScreeningFileReferences(
+              row.screeningAnswers,
+              bucketName,
+              activeScreeningKeys,
+            );
+          }
+          if (appsWithAnswers.length < SCREENING_REF_SCAN_BATCH_SIZE) break;
+          const nextLastId = appsWithAnswers[appsWithAnswers.length - 1]?.id;
+          if (!nextLastId || nextLastId === lastId) break;
+          lastId = nextLastId;
         }
       }
 
@@ -284,12 +309,15 @@ export async function dereferenceS3ObjectsSafely(params: {
 
         const stillReferenced =
           activeScreeningKeys.has(objectName) ||
-          (await hasRemainingDocumentUrlReference(db, organizationId, url)) ||
+          (await hasRemainingDocumentUrlReference(db, organizationId, url, {
+            includeSoftDeletedCandidates: true,
+          })) ||
           (objectName !== url &&
             (await hasRemainingDocumentUrlReference(
               db,
               organizationId,
               objectName,
+              { includeSoftDeletedCandidates: true },
             )));
         if (!stillReferenced) {
           candidatesToDelete.push(objectName);

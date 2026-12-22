@@ -88,8 +88,9 @@ export default function VerifyEmailPage() {
     }
   };
 
+  let content;
   if (state === "verifying") {
-    return (
+    content = (
       <div className="flex flex-col items-center justify-center space-y-3 p-6 text-center">
         <Loader2
           className="h-7 w-7 animate-spin text-primary"
@@ -103,9 +104,7 @@ export default function VerifyEmailPage() {
         </p>
       </div>
     );
-  }
-
-  if (state === "success") {
+  } else if (state === "success") {
     const nextHref = !isAuthenticated
       ? "/auth/login"
       : user?.organizationId
@@ -117,7 +116,7 @@ export default function VerifyEmailPage() {
         ? t("auth.verifyEmailGoDashboard")
         : t("auth.verifyEmailGoOnboarding");
 
-    return (
+    content = (
       <div className="space-y-5">
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
@@ -135,44 +134,50 @@ export default function VerifyEmailPage() {
         </AppButton>
       </div>
     );
+  } else {
+    content = (
+      <div className="space-y-5">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+          <AlertCircle className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            {t("auth.verifyEmailInvalidTitle")}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {errorMessage || t("errors.AUTH_ACTION_TOKEN_INVALID")}
+          </p>
+        </div>
+        <div className="space-y-2">
+          {isAuthenticated && (
+            <AppButton
+              type="button"
+              disabled={resending}
+              onClick={handleResend}
+              className="w-full"
+            >
+              {resending
+                ? t("auth.verifyEmailResending")
+                : t("auth.verifyEmailResendButton")}
+            </AppButton>
+          )}
+          <AppButton
+            href={isAuthenticated ? "/auth/onboarding" : "/auth/login"}
+            variant={isAuthenticated ? "outline" : "default"}
+            className="w-full"
+          >
+            {isAuthenticated
+              ? t("auth.verifyEmailGoOnboarding")
+              : t("auth.backToLogin")}
+          </AppButton>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
-        <AlertCircle className="h-6 w-6" aria-hidden="true" />
-      </div>
-      <div className="space-y-1.5">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {t("auth.verifyEmailInvalidTitle")}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {errorMessage || t("errors.AUTH_ACTION_TOKEN_INVALID")}
-        </p>
-      </div>
-      <div className="space-y-2">
-        {isAuthenticated && (
-          <AppButton
-            type="button"
-            disabled={resending}
-            onClick={handleResend}
-            className="w-full"
-          >
-            {resending
-              ? t("auth.verifyEmailResending")
-              : t("auth.verifyEmailResendButton")}
-          </AppButton>
-        )}
-        <AppButton
-          href={isAuthenticated ? "/auth/onboarding" : "/auth/login"}
-          variant={isAuthenticated ? "outline" : "default"}
-          className="w-full"
-        >
-          {isAuthenticated
-            ? t("auth.verifyEmailGoOnboarding")
-            : t("auth.backToLogin")}
-        </AppButton>
-      </div>
+    <div role="status" aria-live="polite">
+      {content}
     </div>
   );
 }

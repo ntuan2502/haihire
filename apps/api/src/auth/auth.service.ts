@@ -936,17 +936,43 @@ export class AuthService {
     }
 
     const hashedPassword = await bcrypt.hash(newPass, BCRYPT_SALT_ROUNDS);
-    const updatedUser = await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        password: hashedPassword,
-        tokenVersion: { increment: 1 },
-        updatedAt: toInstant(),
-      },
-      select: {
-        ...USER_PROFILE_SELECT,
-        tokenVersion: true,
-      },
+    const now = toInstant();
+    const expectedTokenVersion = user.tokenVersion ?? 0;
+    const updatedUser = await runInTransaction(this.prisma, async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: {
+          id: userId,
+          tokenVersion: expectedTokenVersion,
+        },
+        data: {
+          password: hashedPassword,
+          tokenVersion: { increment: 1 },
+          updatedAt: now,
+        },
+      });
+      if (updated.count !== 1) {
+        throw new AppUnauthorizedException(
+          APP_ERROR_CODES.USER_SESSION_EXPIRED,
+          "Password was updated concurrently. Please sign in again.",
+        );
+      }
+
+      await this.userSecurity?.revokeAllSessions(userId);
+
+      const refreshed = await tx.user.findUnique({
+        where: { id: userId },
+        select: {
+          ...USER_PROFILE_SELECT,
+          tokenVersion: true,
+        },
+      });
+      if (!refreshed) {
+        throw new AppUnauthorizedException(
+          APP_ERROR_CODES.UNAUTHORIZED,
+          "User not found or password not configured",
+        );
+      }
+      return refreshed;
     });
 
     const legacyOrgId = (
@@ -960,7 +986,6 @@ export class AuthService {
       legacyRole,
     );
 
-    await this.userSecurity?.revokeAllSessions(userId);
     const nextSessionId = await this.userSecurity?.createSession(
       updatedUser.id,
     );

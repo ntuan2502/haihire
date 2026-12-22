@@ -11,7 +11,11 @@ import { REDIS_CLIENT } from "../redis/redis.module";
 import { PrismaService } from "../prisma/prisma.service";
 import { MinioService } from "../minio/minio.service";
 import { env } from "../config/env";
-import { AppException, AppForbiddenException } from "./app-exception";
+import {
+  AppException,
+  AppForbiddenException,
+  AppServiceUnavailableException,
+} from "./app-exception";
 
 const INVITE_DAILY_COUNTER_TTL_SECONDS = 25 * 60 * 60;
 const BYTES_PER_MB = 1024 * 1024;
@@ -136,6 +140,10 @@ export class AbuseGuardService {
       if (err instanceof AppException) throw err;
       this.logger.warn(
         `Redis invite email quota check unavailable: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      throw new AppServiceUnavailableException(
+        APP_ERROR_CODES.GENERIC_ERROR,
+        "Unable to verify daily invitation email quota. Please try again later.",
       );
     }
   }

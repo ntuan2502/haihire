@@ -38,19 +38,22 @@ function loadTurnstileScript(): Promise<void> {
   if (turnstileScriptPromise) return turnstileScriptPromise;
 
   turnstileScriptPromise = new Promise<void>((resolve, reject) => {
+    const cleanupFailedScript = (scriptEl: HTMLScriptElement) => {
+      scriptEl.onload = null;
+      scriptEl.onerror = null;
+      scriptEl.remove();
+      turnstileScriptPromise = null;
+      reject(new Error("Failed to load Turnstile script"));
+    };
+
     const existing = document.querySelector<HTMLScriptElement>(
       `script[src="${TURNSTILE_SCRIPT_SRC}"]`,
     );
     if (existing) {
-      existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener(
-        "error",
-        () => {
-          turnstileScriptPromise = null;
-          reject(new Error("Failed to load Turnstile script"));
-        },
-        { once: true },
-      );
+      const handleLoad = () => resolve();
+      const handleError = () => cleanupFailedScript(existing);
+      existing.addEventListener("load", handleLoad, { once: true });
+      existing.addEventListener("error", handleError, { once: true });
       return;
     }
 
@@ -59,10 +62,7 @@ function loadTurnstileScript(): Promise<void> {
     script.async = true;
     script.defer = true;
     script.onload = () => resolve();
-    script.onerror = () => {
-      turnstileScriptPromise = null;
-      reject(new Error("Failed to load Turnstile script"));
-    };
+    script.onerror = () => cleanupFailedScript(script);
     document.head.appendChild(script);
   });
 
@@ -157,11 +157,18 @@ export function TurnstileWidget({
     }
   }, [resetKey]);
 
-  if (!enabled) {
-    return null;
-  }
-
   const errorId = `${id}-error`;
+
+  if (!enabled) {
+    if (!error) {
+      return null;
+    }
+    return (
+      <div id={id} aria-describedby={errorId}>
+        <FieldError id={errorId} message={error} />
+      </div>
+    );
+  }
 
   return (
     <div

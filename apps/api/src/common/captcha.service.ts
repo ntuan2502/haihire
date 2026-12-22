@@ -16,14 +16,18 @@ export function extractRequestIp(req?: {
   ip?: string;
   headers?: { "x-forwarded-for"?: string | string[] };
 }): string | undefined {
+  // Prefer Express proxy-derived req.ip (respects trust proxy hop count) over raw X-Forwarded-For
+  const direct = req?.ip?.trim();
+  if (direct) {
+    return direct.slice(0, 128);
+  }
   const forwarded = req?.headers?.["x-forwarded-for"];
   const rawForwarded = Array.isArray(forwarded) ? forwarded[0] : forwarded;
   if (rawForwarded) {
     const first = rawForwarded.split(",")[0]?.trim();
     if (first) return first.slice(0, 128);
   }
-  const direct = req?.ip?.trim();
-  return direct ? direct.slice(0, 128) : undefined;
+  return undefined;
 }
 
 @Injectable()

@@ -1273,5 +1273,60 @@ describe("ApplicationsSagaService", () => {
       expect(persisted.privacyConsentVersion).toBe("1.0");
       expect(persisted.talentPoolConsent).toBe(true);
     });
+
+    it("enforces Turnstile verification for authenticated users applying to another organization's job", async () => {
+      const mockCaptcha = {
+        verify: vi
+          .fn()
+          .mockRejectedValue(
+            new AppBadRequestException(
+              APP_ERROR_CODES.CAPTCHA_REQUIRED,
+              "CAPTCHA required",
+            ),
+          ),
+      };
+      const captchaService = new ApplicationsSagaService(
+        mockPrisma,
+        mockMinio as MinioService,
+        mockActivities as ActivitiesService,
+        mockEmail as EmailService,
+        mockQueue as Queue,
+        mockQuery as ApplicationsQueryService,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        mockCaptcha as never,
+      );
+
+      await expect(
+        captchaService.create(
+          {
+            jobId: "job-1",
+            firstName: "Cross",
+            lastName: "Org",
+            candidateEmail: "crossorg@example.com",
+            privacyConsent: true,
+          },
+          undefined,
+          {
+            id: "usr-other-org",
+            role: "ADMIN",
+            organizationId: "org-other",
+          },
+          undefined,
+          "198.51.100.77",
+        ),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.CAPTCHA_REQUIRED,
+      });
+      expect(mockCaptcha.verify).toHaveBeenCalledWith(
+        undefined,
+        "198.51.100.77",
+      );
+      expect(mockMinio.uploadFile).not.toHaveBeenCalled();
+    });
   });
 });

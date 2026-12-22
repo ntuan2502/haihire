@@ -363,11 +363,9 @@ export class ApplicationsController {
         "Administrative fields (candidateId, resumeUrl, resumeFileName) are not permitted for public applications.",
       );
     }
+    const remoteIp = extractRequestIp(req);
     if (!req?.user?.organizationId) {
-      await this.captchaService?.verify(
-        dto.captchaToken,
-        extractRequestIp(req),
-      );
+      await this.captchaService?.verify(dto.captchaToken, remoteIp);
     }
     const uploadedFiles = Array.isArray(files) ? files : [];
     const uploaded =
@@ -389,6 +387,7 @@ export class ApplicationsController {
       uploaded,
       req?.user,
       screeningFiles.size > 0 ? screeningFiles : undefined,
+      remoteIp,
     );
   }
 

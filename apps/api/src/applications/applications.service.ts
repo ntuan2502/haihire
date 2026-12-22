@@ -142,8 +142,9 @@ export class ApplicationsService {
       isOwner?: boolean;
     } | null,
     screeningFiles?: Map<string, Express.Multer.File>,
+    remoteIp?: string,
   ) {
-    return this.saga.create(dto, file, currentUser, screeningFiles);
+    return this.saga.create(dto, file, currentUser, screeningFiles, remoteIp);
   }
 
   // ==========================================

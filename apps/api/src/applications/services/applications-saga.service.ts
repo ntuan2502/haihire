@@ -41,6 +41,7 @@ import {
 } from "../../common/app-exception";
 import { MinioService } from "../../minio/minio.service";
 import { AbuseGuardService } from "../../common/abuse-guard.service";
+import { CaptchaService } from "../../common/captcha.service";
 import {
   PrismaService,
   runInTransaction,
@@ -134,6 +135,9 @@ export class ApplicationsSagaService {
     @Optional()
     @Inject(AbuseGuardService)
     private readonly abuseGuard?: AbuseGuardService,
+    @Optional()
+    @Inject(CaptchaService)
+    private readonly captchaService?: CaptchaService,
   ) {
     this.query =
       queryService || new ApplicationsQueryService(prisma, activitiesService);
@@ -200,6 +204,7 @@ export class ApplicationsSagaService {
       isOwner?: boolean;
     } | null,
     screeningFiles?: Map<string, Express.Multer.File>,
+    remoteIp?: string,
   ) {
     if (!dto.jobId) {
       throw new AppBadRequestException(
@@ -214,6 +219,12 @@ export class ApplicationsSagaService {
     );
 
     const isAnonymousPublicApply = !isRecruiterMode;
+    if (isAnonymousPublicApply && currentUser?.organizationId) {
+      await this.captchaService?.verify(
+        "captchaToken" in dto ? dto.captchaToken : undefined,
+        remoteIp,
+      );
+    }
     if (
       isAnonymousPublicApply &&
       (!("privacyConsent" in dto) || dto.privacyConsent !== true)

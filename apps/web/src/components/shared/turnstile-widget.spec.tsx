@@ -80,4 +80,50 @@ describe("TurnstileWidget", () => {
     unmount();
     expect(removeSpy).toHaveBeenCalledWith("widget-1");
   });
+
+  it("keeps inline CAPTCHA errors visible when config is unavailable or disabled", () => {
+    render(
+      <TurnstileWidget
+        id="fallback-turnstile"
+        onToken={vi.fn()}
+        error="Captcha required"
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Captcha required");
+  });
+
+  it("removes a failed Turnstile script element so subsequent mounts retry cleanly", async () => {
+    mockConfig.data = {
+      turnstileEnabled: true,
+      turnstileSiteKey: "cf-site-key-123",
+      emailVerificationRequired: true,
+    };
+    const onError = vi.fn();
+
+    const { unmount } = render(
+      <TurnstileWidget onToken={vi.fn()} onError={onError} />,
+    );
+    const firstScript = document.querySelector<HTMLScriptElement>(
+      'script[src*="challenges.cloudflare.com/turnstile"]',
+    );
+    expect(firstScript).not.toBeNull();
+    firstScript?.onerror?.(new Event("error"));
+
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      document.querySelector(
+        'script[src*="challenges.cloudflare.com/turnstile"]',
+      ),
+    ).toBeNull();
+    unmount();
+
+    render(<TurnstileWidget onToken={vi.fn()} />);
+    const retriedScript = document.querySelector<HTMLScriptElement>(
+      'script[src*="challenges.cloudflare.com/turnstile"]',
+    );
+    expect(retriedScript).not.toBeNull();
+    retriedScript?.remove();
+  });
 });

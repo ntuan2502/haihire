@@ -1,7 +1,10 @@
 import { HttpStatus } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_ERROR_CODES, USER_SECURITY_ACTIONS } from "@haihire/shared";
-import { AppException } from "../common/app-exception";
+import {
+  AppException,
+  AppServiceUnavailableException,
+} from "../common/app-exception";
 import {
   AuthActionTokenService,
   hashActionToken,
@@ -251,6 +254,99 @@ describe("AuthActionTokenService", () => {
     );
     expect(userSecurity.revokeAllSessions).toHaveBeenCalledWith("user-9");
     expect(userSecurity.logEvent).toHaveBeenCalledWith(
+      "user-9",
+      USER_SECURITY_ACTIONS.AUTH_PASSWORD_RESET_COMPLETED,
+      "SUCCESS",
+      null,
+    );
+  });
+
+  it("logs FAILURE and throws 503 when verification email sync fallback fails", async () => {
+    const { service, mocks, emailSystem, userSecurity } = createTestDeps();
+    mocks.userFindUnique.mockResolvedValue({
+      id: "user-1",
+      email: "alice@example.com",
+      firstName: "Alice",
+      lastName: "Nguyen",
+      emailVerifiedAt: null,
+      preferredLanguage: "en",
+    });
+    (emailSystem.sendSystemEmail as ReturnType<typeof vi.fn>).mockResolvedValue(
+      {
+        success: false,
+        status: "FAILED",
+      },
+    );
+
+    await expect(
+      service.issueAndSendEmailVerification("user-1", {
+        enforceCooldown: true,
+      }),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof AppServiceUnavailableException &&
+        err.getStatus() === HttpStatus.SERVICE_UNAVAILABLE,
+    );
+    expect(userSecurity.logEvent).toHaveBeenCalledWith(
+      "user-1",
+      USER_SECURITY_ACTIONS.AUTH_VERIFICATION_SENT,
+      "WARNING",
+      { reason: "EMAIL_DISPATCH_FAILED" },
+    );
+  });
+
+  it("keeps uniform success response on password reset dispatch failure or thrown error (CWE-204)", async () => {
+    const { service, mocks, emailSystem, userSecurity } = createTestDeps();
+    mocks.userFindFirst.mockResolvedValue({
+      id: "user-2",
+      email: "bob@example.com",
+      firstName: "Bob",
+      lastName: "Tran",
+      password: "hashed-password",
+      preferredLanguage: "en",
+    });
+    (emailSystem.sendSystemEmail as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce({ success: false, status: "FAILED" })
+      .mockRejectedValueOnce(new Error("SMTP down"));
+
+    await expect(
+      service.requestPasswordReset("bob@example.com"),
+    ).resolves.toEqual({ success: true });
+    expect(userSecurity.logEvent).toHaveBeenCalledWith(
+      "user-2",
+      USER_SECURITY_ACTIONS.AUTH_PASSWORD_RESET_REQUESTED,
+      "WARNING",
+      { reason: "EMAIL_DISPATCH_FAILED" },
+    );
+
+    await expect(
+      service.requestPasswordReset("bob@example.com"),
+    ).resolves.toEqual({ success: true });
+  });
+
+  it("revokes sessions inside the resetPassword transaction and propagates failures", async () => {
+    const { service, mocks, prisma, userSecurity } = createTestDeps();
+    const rawToken = "valid-reset-token-tx-failure-123";
+    mocks.tokenFindUnique.mockResolvedValue({
+      id: "rst-2",
+      userId: "user-9",
+      type: "PASSWORD_RESET",
+      expiresAt: new Date(Date.now() + 60_000),
+      consumedAt: null,
+    });
+    mocks.tokenUpdateMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+    mocks.userUpdate.mockResolvedValue({ id: "user-9" });
+    (
+      userSecurity.revokeAllSessions as ReturnType<typeof vi.fn>
+    ).mockRejectedValueOnce(new Error("session update failed"));
+
+    await expect(
+      service.resetPassword(rawToken, "new-strong-password-123"),
+    ).rejects.toThrow("session update failed");
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(userSecurity.logEvent).not.toHaveBeenCalledWith(
       "user-9",
       USER_SECURITY_ACTIONS.AUTH_PASSWORD_RESET_COMPLETED,
       "SUCCESS",

@@ -153,6 +153,42 @@ describe("AuthService - Authentication & RBAC (ADMIN and MEMBER)", () => {
               return newUser;
             },
           ),
+        updateMany: vi.fn().mockImplementation(
+          async ({
+            where,
+            data,
+          }: {
+            where: { id?: string; tokenVersion?: number };
+            data: {
+              tokenVersion?: number | { increment?: number };
+              password?: string;
+            };
+          }) => {
+            let count = 0;
+            for (const user of mockUsers) {
+              if (where.id && user.id !== where.id) continue;
+              if (
+                where.tokenVersion !== undefined &&
+                user.tokenVersion !== where.tokenVersion
+              ) {
+                continue;
+              }
+              if (
+                typeof data.tokenVersion === "object" &&
+                data.tokenVersion?.increment
+              ) {
+                user.tokenVersion += data.tokenVersion.increment;
+              } else if (typeof data.tokenVersion === "number") {
+                user.tokenVersion = data.tokenVersion;
+              }
+              if (data.password) {
+                user.password = data.password;
+              }
+              count += 1;
+            }
+            return { count };
+          },
+        ),
         update: vi.fn().mockImplementation(
           async ({
             where,
@@ -1126,14 +1162,19 @@ describe("AuthService - Authentication & RBAC (ADMIN and MEMBER)", () => {
       };
       const prismaMock = {
         user: {
-          findUnique: vi.fn().mockResolvedValue({
-            ...mockUsers[0],
-          }),
+          findUnique: vi
+            .fn()
+            .mockResolvedValueOnce({ ...mockUsers[0] })
+            .mockResolvedValue({ ...mockUsers[0], tokenVersion: 1 }),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
           update: vi.fn().mockResolvedValue({
             ...mockUsers[0],
             tokenVersion: 1,
           }),
         },
+        $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+          cb(prismaMock),
+        ),
         organization: {
           findUnique: vi.fn().mockResolvedValue({
             id: "org-1",
@@ -1176,6 +1217,49 @@ describe("AuthService - Authentication & RBAC (ADMIN and MEMBER)", () => {
         "SUCCESS",
         expect.objectContaining({ revokedPreviousSessions: true }),
       );
+    });
+
+    it("changePassword aborts when tokenVersion changed concurrently (e.g. password reset won race)", async () => {
+      const mockSecurity = {
+        revokeAllSessions: vi.fn().mockResolvedValue(undefined),
+        createSession: vi.fn().mockResolvedValue("sess-new"),
+        logEvent: vi.fn().mockResolvedValue(undefined),
+      };
+      const prismaMock = {
+        user: {
+          findUnique: vi.fn().mockResolvedValue({
+            ...mockUsers[0],
+            tokenVersion: 2,
+          }),
+          updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+        },
+        $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+          cb(prismaMock),
+        ),
+      };
+
+      const pwAuth = new AuthService(
+        prismaMock as never,
+        mockJwtService as never,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        mockSecurity as never,
+      );
+
+      await expect(
+        pwAuth.changePassword(
+          "usr-admin",
+          DEMO_PASSWORD,
+          "newStrongPassword9",
+          "org-1",
+        ),
+      ).rejects.toMatchObject({
+        code: "USER_SESSION_EXPIRED",
+      });
+      expect(mockSecurity.revokeAllSessions).not.toHaveBeenCalled();
+      expect(mockSecurity.createSession).not.toHaveBeenCalled();
     });
 
     it("refuses to issue org-scoped tokens for a soft-deleted organization (C-02)", async () => {

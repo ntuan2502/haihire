@@ -1,4 +1,10 @@
-import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
+import {
+  HttpException,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+} from "@nestjs/common";
 import crypto from "node:crypto";
 import { extname } from "node:path";
 import {
@@ -831,10 +837,9 @@ export class OrganizationsCoreService {
       );
     }
 
-    await this.abuseGuard?.assertOrgStorageQuota(orgId, file!.size);
-
     let uploadResult: UploadResult;
     try {
+      await this.abuseGuard?.assertOrgStorageQuota(orgId, file!.size);
       uploadResult = await this.minioService.uploadFile(
         file!,
         "logos",
@@ -842,7 +847,7 @@ export class OrganizationsCoreService {
         ALLOWED_LOGO_EXTENSIONS,
       );
     } catch (error) {
-      if (error instanceof AppBadRequestException) {
+      if (error instanceof HttpException) {
         throw error;
       }
       throw new AppServiceUnavailableException(
@@ -1315,6 +1320,9 @@ export class OrganizationsCoreService {
           : <T>(fn: (tx: PrismaService) => Promise<T>) =>
               runInTransaction(this.prisma, fn);
       restoredOrg = await executeRestoreTx(async (tx) => {
+        await this.abuseGuard?.assertCanCreateOrganization(userId, tx, {
+          skipEmailVerificationCheck: true,
+        });
         const result = await tx.organization.updateMany({
           where: {
             id: org.id,
@@ -1478,6 +1486,10 @@ export class OrganizationsCoreService {
       if (!targetMembership) {
         throw memberRequired();
       }
+
+      await this.abuseGuard?.assertCanCreateOrganization(newOwnerUserId, tx, {
+        skipEmailVerificationCheck: true,
+      });
 
       const now = toInstant();
       const transferred = await tx.organization.updateMany({

@@ -534,15 +534,17 @@ describe("@haihire/shared Contracts", () => {
     });
 
     it("validates Wave 1 auth action and captchaToken schemas", () => {
+      const regParsed = registerSchema.safeParse({
+        firstName: "Jane",
+        lastName: "Doe",
+        email: "jane@example.com",
+        password: "strong-password-123",
+        acceptLegalTerms: true,
+        captchaToken: "",
+      });
+      expect(regParsed.success).toBe(true);
       expect(
-        registerSchema.safeParse({
-          firstName: "Jane",
-          lastName: "Doe",
-          email: "jane@example.com",
-          password: "strong-password-123",
-          acceptLegalTerms: true,
-          captchaToken: "",
-        }).data?.captchaToken,
+        regParsed.success ? regParsed.data.captchaToken : "FAIL",
       ).toBeUndefined();
 
       expect(
@@ -572,14 +574,16 @@ describe("@haihire/shared Contracts", () => {
         }).success,
       ).toBe(true);
 
+      const applyParsed = publicApplySchema.safeParse({
+        jobId: "12345678-90ab-4def-8234-567890abcdef",
+        firstName: "Jane",
+        lastName: "Doe",
+        email: "jane@example.com",
+        captchaToken: "",
+      });
+      expect(applyParsed.success).toBe(true);
       expect(
-        publicApplySchema.safeParse({
-          jobId: "12345678-90ab-4def-8234-567890abcdef",
-          firstName: "Jane",
-          lastName: "Doe",
-          email: "jane@example.com",
-          captchaToken: "",
-        }).data?.captchaToken,
+        applyParsed.success ? applyParsed.data.captchaToken : "FAIL",
       ).toBeUndefined();
     });
   });

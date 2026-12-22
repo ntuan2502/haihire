@@ -78,14 +78,14 @@ describe("smoke-and-load-test helpers", () => {
     ).toEqual({
       mode: "preverified",
       email: "verified@prod.test",
-      password: "secret123",
+      password: "  secret123  ",
     });
   });
 
   it("calls DELETE /jobs/:id when cleaning up a synthetic job in preverified mode", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue({ status: 200 } as Response);
+      .mockResolvedValue({ ok: true, status: 200 } as Response);
 
     await cleanupSmokeJob("jwt-1", "job-999", "http://127.0.0.1:8080/api");
 
@@ -96,6 +96,11 @@ describe("smoke-and-load-test helpers", () => {
         headers: { Authorization: "Bearer jwt-1" },
       },
     );
+
+    fetchSpy.mockResolvedValueOnce({ ok: false, status: 403 } as Response);
+    await expect(
+      cleanupSmokeJob("jwt-1", "job-999", "http://127.0.0.1:8080/api"),
+    ).rejects.toThrow("Cleanup smoke job failed (HTTP 403)");
   });
 
   it("calls DELETE /organizations/my (not /organizations/me) during smoke org cleanup", async () => {

@@ -3,7 +3,7 @@ import { APP_ERROR_CODES } from "@haihire/shared";
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import type { Response } from "express";
-import { AppException } from "./app-exception";
+import { AppException, AppServiceUnavailableException } from "./app-exception";
 import type { MinioService } from "../minio/minio.service";
 import type { AbuseGuardService } from "./abuse-guard.service";
 import {
@@ -85,5 +85,24 @@ describe("uploadValidatedResumeDocument", () => {
     ).rejects.toMatchObject({
       code: APP_ERROR_CODES.ORG_STORAGE_QUOTA_EXCEEDED,
     });
+  });
+
+  it("maps non-HTTP quota I/O errors to 503 DOCUMENT_UPLOAD_FAILED", async () => {
+    const minio = { uploadFile: vi.fn() } as unknown as MinioService;
+    const abuseGuard = {
+      assertOrgStorageQuota: vi
+        .fn()
+        .mockRejectedValue(new Error("S3 ListObjectsV2 failed")),
+    } as unknown as AbuseGuardService;
+
+    await expect(
+      uploadValidatedResumeDocument(minio, validPdf, "org-1", abuseGuard),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof AppServiceUnavailableException &&
+        err.code === APP_ERROR_CODES.DOCUMENT_UPLOAD_FAILED &&
+        err.getStatus() === HttpStatus.SERVICE_UNAVAILABLE,
+    );
+    expect(minio.uploadFile).not.toHaveBeenCalled();
   });
 });

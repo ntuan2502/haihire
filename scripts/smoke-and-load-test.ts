@@ -80,8 +80,8 @@ export function resolveSmokeAuthMode(
   envObj: Record<string, string | undefined> = process.env,
 ): SmokeAuthMode {
   const email = envObj.SMOKE_TEST_EMAIL?.trim();
-  const password = envObj.SMOKE_TEST_PASSWORD?.trim();
-  if (email && password) {
+  const password = envObj.SMOKE_TEST_PASSWORD;
+  if (email && typeof password === "string" && password.length > 0) {
     return { mode: "preverified", email, password };
   }
   return { mode: "ephemeral" };
@@ -534,14 +534,13 @@ export async function cleanupSmokeJob(
   baseUrl: string = BASE_URL,
 ): Promise<void> {
   if (!token || !jobId) return;
-  try {
-    const res = await fetch(`${baseUrl.replace(/\/$/, "")}/jobs/${jobId}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    console.log(`🧹 Cleanup smoke job: HTTP ${res.status}`);
-  } catch (err: unknown) {
-    console.warn("Cleanup smoke job skipped:", err);
+  const res = await fetch(`${baseUrl.replace(/\/$/, "")}/jobs/${jobId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  console.log(`🧹 Cleanup smoke job: HTTP ${res.status}`);
+  if (!res.ok) {
+    throw new Error(`Cleanup smoke job failed (HTTP ${res.status})`);
   }
 }
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_ERROR_CODES } from "@haihire/shared";
 import { env } from "../config/env";
-import { CaptchaService } from "./captcha.service";
+import { CaptchaService, extractRequestIp } from "./captcha.service";
 
 describe("CaptchaService", () => {
   const originalSiteKey = env.TURNSTILE_SITE_KEY;
@@ -76,5 +76,20 @@ describe("CaptchaService", () => {
     await expect(service.verify("timeout-token")).rejects.toMatchObject({
       code: APP_ERROR_CODES.CAPTCHA_VERIFICATION_FAILED,
     });
+  });
+
+  it("prefers Express-derived req.ip over spoofable leftmost X-Forwarded-For (CWE-807)", () => {
+    expect(
+      extractRequestIp({
+        ip: "198.51.100.25",
+        headers: { "x-forwarded-for": "203.0.113.1, 198.51.100.25" },
+      }),
+    ).toBe("198.51.100.25");
+
+    expect(
+      extractRequestIp({
+        headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" },
+      }),
+    ).toBe("203.0.113.9");
   });
 });

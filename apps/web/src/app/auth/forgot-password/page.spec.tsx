@@ -45,6 +45,12 @@ describe("ForgotPasswordPage", () => {
         email: "alice@example.com",
       });
     });
-    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /check your email|kiểm tra hộp thư/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 });

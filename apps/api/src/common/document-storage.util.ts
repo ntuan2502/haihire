@@ -44,11 +44,10 @@ export async function uploadValidatedResumeDocument(
     fixUtf8String(file.originalname || "document.pdf"),
   );
 
-  if (organizationId && abuseGuard) {
-    await abuseGuard.assertOrgStorageQuota(organizationId, file.size);
-  }
-
   try {
+    if (organizationId && abuseGuard) {
+      await abuseGuard.assertOrgStorageQuota(organizationId, file.size);
+    }
     const uploadResult = await minioService.uploadFile(
       file,
       "resumes",

@@ -61,6 +61,9 @@ export default function ResetPasswordPage() {
       setLoading(true);
       clearAllErrors();
       await authApi.resetPassword({ token, newPassword });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("haihire:auth-expired"));
+      }
       setSucceeded(true);
     } catch (err: unknown) {
       applyApiError(err, {

@@ -145,4 +145,21 @@ describe("AbuseGuardService", () => {
           HttpStatus.TOO_MANY_REQUESTS,
     );
   });
+
+  it("fails closed with 503 when Redis invite quota check fails (CWE-636)", async () => {
+    const { service, redis } = createService();
+    (redis.incr as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new Error("Redis connection lost"),
+    );
+
+    await expect(
+      service.assertOrgDailyInviteEmailQuota("org-1"),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        typeof err === "object" &&
+        err !== null &&
+        (err as { getStatus?: () => number }).getStatus?.() ===
+          HttpStatus.SERVICE_UNAVAILABLE,
+    );
+  });
 });

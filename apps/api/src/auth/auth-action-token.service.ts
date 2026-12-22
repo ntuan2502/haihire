@@ -23,7 +23,17 @@ import { UserSecurityService } from "./user-security.service";
 import { BCRYPT_SALT_ROUNDS } from "./constants";
 import { env } from "../config/env";
 import { toInstant } from "../common/date.util";
-import { AppBadRequestException, AppException } from "../common/app-exception";
+import {
+  AppBadRequestException,
+  AppException,
+  AppServiceUnavailableException,
+} from "../common/app-exception";
+
+function isEmailDispatchFailed(result: unknown): boolean {
+  if (!result || typeof result !== "object") return false;
+  const r = result as { status?: unknown; success?: unknown };
+  return r.status === "FAILED" || r.success === false;
+}
 
 export const EMAIL_VERIFY_TTL_HOURS = 24;
 export const EMAIL_VERIFY_TTL_MS = EMAIL_VERIFY_TTL_HOURS * 60 * 60 * 1000;
@@ -191,12 +201,24 @@ export class AuthActionTokenService {
     });
 
     if (this.emailSystem) {
-      await this.emailSystem.sendSystemEmail({
+      const dispatchResult = await this.emailSystem.sendSystemEmail({
         to: user.email,
         recipientName,
         subject: rendered.subject,
         body: rendered.html,
       });
+      if (isEmailDispatchFailed(dispatchResult)) {
+        await this.userSecurity?.logEvent(
+          user.id,
+          USER_SECURITY_ACTIONS.AUTH_VERIFICATION_SENT,
+          "WARNING",
+          { reason: "EMAIL_DISPATCH_FAILED" },
+        );
+        throw new AppServiceUnavailableException(
+          APP_ERROR_CODES.GENERIC_ERROR,
+          "Failed to dispatch verification email. Please try again.",
+        );
+      }
     }
 
     await this.userSecurity?.logEvent(
@@ -318,60 +340,69 @@ export class AuthActionTokenService {
       return { success: true };
     }
 
-    const allowed = await this.acquirePasswordResetCooldown(user.id);
-    if (!allowed) {
-      return { success: true };
-    }
+    // CWE-204: Keep outward response identical even if persistence/mail/logging fails
+    try {
+      const allowed = await this.acquirePasswordResetCooldown(user.id);
+      if (!allowed) {
+        return { success: true };
+      }
 
-    const now = toInstant();
-    const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS);
-    const { rawToken, tokenHash } = generateActionTokenPair();
+      const now = toInstant();
+      const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS);
+      const { rawToken, tokenHash } = generateActionTokenPair();
 
-    await runInTransaction(this.prisma, async (tx) => {
-      await tx.userActionToken.updateMany({
-        where: {
-          userId: user.id,
-          type: "PASSWORD_RESET",
-          consumedAt: null,
-        },
-        data: { consumedAt: now },
+      await runInTransaction(this.prisma, async (tx) => {
+        await tx.userActionToken.updateMany({
+          where: {
+            userId: user.id,
+            type: "PASSWORD_RESET",
+            consumedAt: null,
+          },
+          data: { consumedAt: now },
+        });
+        await tx.userActionToken.create({
+          data: {
+            id: crypto.randomUUID(),
+            userId: user.id,
+            type: "PASSWORD_RESET",
+            tokenHash,
+            expiresAt,
+            createdAt: now,
+          },
+        });
       });
-      await tx.userActionToken.create({
-        data: {
-          id: crypto.randomUUID(),
-          userId: user.id,
-          type: "PASSWORD_RESET",
-          tokenHash,
-          expiresAt,
-          createdAt: now,
-        },
-      });
-    });
 
-    const resetUrl = `${resolvePrimaryFrontendUrl()}/auth/reset-password/${rawToken}`;
-    const recipientName = formatUserDisplayName(user) || user.email;
-    const rendered = renderPasswordResetEmail({
-      recipientName,
-      resetUrl,
-      expiresInMinutes: PASSWORD_RESET_TTL_MINUTES,
-      locale: locale ?? user.preferredLanguage ?? "en",
-    });
-
-    if (this.emailSystem) {
-      await this.emailSystem.sendSystemEmail({
-        to: user.email,
+      const resetUrl = `${resolvePrimaryFrontendUrl()}/auth/reset-password/${rawToken}`;
+      const recipientName = formatUserDisplayName(user) || user.email;
+      const rendered = renderPasswordResetEmail({
         recipientName,
-        subject: rendered.subject,
-        body: rendered.html,
+        resetUrl,
+        expiresInMinutes: PASSWORD_RESET_TTL_MINUTES,
+        locale: locale ?? user.preferredLanguage ?? "en",
       });
-    }
 
-    await this.userSecurity?.logEvent(
-      user.id,
-      USER_SECURITY_ACTIONS.AUTH_PASSWORD_RESET_REQUESTED,
-      "SUCCESS",
-      null,
-    );
+      let dispatchFailed = false;
+      if (this.emailSystem) {
+        const dispatchResult = await this.emailSystem.sendSystemEmail({
+          to: user.email,
+          recipientName,
+          subject: rendered.subject,
+          body: rendered.html,
+        });
+        dispatchFailed = isEmailDispatchFailed(dispatchResult);
+      }
+
+      await this.userSecurity?.logEvent(
+        user.id,
+        USER_SECURITY_ACTIONS.AUTH_PASSWORD_RESET_REQUESTED,
+        dispatchFailed ? "WARNING" : "SUCCESS",
+        dispatchFailed ? { reason: "EMAIL_DISPATCH_FAILED" } : null,
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Password reset dispatch failed for user '${user.id}': ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
 
     return { success: true };
   }
@@ -450,10 +481,11 @@ export class AuthActionTokenService {
         },
       });
 
+      await this.userSecurity?.revokeAllSessions(record.userId);
+
       return record.userId;
     });
 
-    await this.userSecurity?.revokeAllSessions(userId);
     await this.userSecurity?.logEvent(
       userId,
       USER_SECURITY_ACTIONS.AUTH_PASSWORD_RESET_COMPLETED,

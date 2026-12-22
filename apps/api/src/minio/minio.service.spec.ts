@@ -7,6 +7,7 @@ import {
   ListObjectsV2Command,
   PutObjectCommand,
 } from "../common/s3-client";
+import type Redis from "ioredis";
 import { MinioService } from "./minio.service";
 
 describe("MinioService Security", () => {
@@ -283,6 +284,110 @@ describe("MinioService Security", () => {
         "Failed to delete object 'tenants/org-1/resumes/locked.pdf'",
       );
       errorSpy.mockRestore();
+    });
+  });
+
+  describe("getTenantUsageBytes & storage usage cache", () => {
+    const dummyPdf = {
+      originalname: "cv.pdf",
+      mimetype: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n%%EOF"),
+      size: 512,
+    } as Express.Multer.File;
+
+    it("aggregates multi-page ListObjectsV2 sizes skipping folder markers and caches in Redis with 60s TTL", async () => {
+      const mockRedis = {
+        get: vi.fn().mockResolvedValue(null),
+        set: vi.fn().mockResolvedValue("OK"),
+        del: vi.fn().mockResolvedValue(1),
+        eval: vi.fn().mockResolvedValue(1),
+      };
+      const cachedService = new MinioService(mockRedis as unknown as Redis);
+      const sendSpy = vi
+        .spyOn(cachedService["client"], "send")
+        .mockResolvedValueOnce({
+          Contents: [
+            { Key: "tenants/org-9/resumes/", Size: 0 },
+            { Key: "tenants/org-9/resumes/a.pdf", Size: 1024 },
+          ],
+          IsTruncated: true,
+          NextContinuationToken: "page-2",
+        } as never)
+        .mockResolvedValueOnce({
+          Contents: [
+            { Key: "tenants/org-9/logos/logo.png", Size: 2048 },
+            { Key: "tenants/org-9/resumes/empty.pdf" },
+          ],
+          IsTruncated: false,
+        } as never);
+
+      const total = await cachedService.getTenantUsageBytes("org-9");
+
+      expect(total).toBe(3072);
+      expect(sendSpy).toHaveBeenCalledTimes(2);
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        "haihire:org_storage_bytes:org-9",
+        "3072",
+        "EX",
+        60,
+      );
+      sendSpy.mockRestore();
+    });
+
+    it("returns cached byte count without calling S3 on Redis hit", async () => {
+      const mockRedis = {
+        get: vi.fn().mockResolvedValue("4096"),
+        set: vi.fn(),
+        del: vi.fn(),
+        eval: vi.fn(),
+      };
+      const cachedService = new MinioService(mockRedis as unknown as Redis);
+      const sendSpy = vi.spyOn(cachedService["client"], "send");
+
+      const total = await cachedService.getTenantUsageBytes("org-9");
+
+      expect(total).toBe(4096);
+      expect(sendSpy).not.toHaveBeenCalled();
+      sendSpy.mockRestore();
+    });
+
+    it("increments cached usage conditionally on uploadFile and invalidates on deleteFile and deleteTenantPrefix", async () => {
+      const mockRedis = {
+        get: vi.fn(),
+        set: vi.fn(),
+        del: vi.fn().mockResolvedValue(1),
+        eval: vi.fn().mockResolvedValue(4608),
+      };
+      const cachedService = new MinioService(mockRedis as unknown as Redis);
+      const sendSpy = vi
+        .spyOn(cachedService["client"], "send")
+        .mockResolvedValueOnce({ ETag: "mock" } as never)
+        .mockResolvedValueOnce({} as never)
+        .mockResolvedValueOnce({
+          Contents: [{ Key: "tenants/org-9/resumes/a.pdf", Size: 512 }],
+          IsTruncated: false,
+        } as never)
+        .mockResolvedValueOnce({ Errors: [] } as never);
+
+      await cachedService.uploadFile(dummyPdf, "resumes", "org-9");
+      expect(mockRedis.eval).toHaveBeenCalledWith(
+        expect.stringContaining("INCRBY"),
+        1,
+        "haihire:org_storage_bytes:org-9",
+        "512",
+      );
+
+      await cachedService.deleteFile("tenants/org-9/resumes/a.pdf");
+      expect(mockRedis.del).toHaveBeenCalledWith(
+        "haihire:org_storage_bytes:org-9",
+      );
+
+      mockRedis.del.mockClear();
+      await cachedService.deleteTenantPrefix("org-9");
+      expect(mockRedis.del).toHaveBeenCalledWith(
+        "haihire:org_storage_bytes:org-9",
+      );
+      sendSpy.mockRestore();
     });
   });
 });

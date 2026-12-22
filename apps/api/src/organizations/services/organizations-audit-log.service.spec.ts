@@ -475,12 +475,22 @@ describe("OrganizationsAuditLogService", () => {
         { id: "evt-recent-proc", status: "PROCESSED", processedAt: daysAgo(5) },
         { id: "evt-pending", status: "PENDING", processedAt: null },
       ];
+      const userActionToken = [
+        { id: "tok-expired", expiresAt: daysAgo(1), consumedAt: null },
+        {
+          id: "tok-consumed-old",
+          expiresAt: daysAgo(-1),
+          consumedAt: daysAgo(8),
+        },
+        { id: "tok-active", expiresAt: daysAgo(-1), consumedAt: null },
+      ];
 
       const prisma = createMockPrismaService({
         userSession,
         userSecurityLog,
         notification,
         outboxEvent,
+        userActionToken,
       }) as unknown as PrismaService;
 
       const retentionService = new OrganizationsAuditLogService(prisma);
@@ -491,6 +501,7 @@ describe("OrganizationsAuditLogService", () => {
         oldSecurityLogs: 1,
         oldNotifications: 2,
         processedOutboxEvents: 1,
+        expiredActionTokens: 2,
       });
       expect(userSession.map((s) => s.id)).toEqual(["sess-active"]);
       expect(userSecurityLog.map((s) => s.id)).toEqual(["sec-recent"]);
@@ -499,6 +510,7 @@ describe("OrganizationsAuditLogService", () => {
         "evt-recent-proc",
         "evt-pending",
       ]);
+      expect(userActionToken.map((t) => t.id)).toEqual(["tok-active"]);
     });
   });
 

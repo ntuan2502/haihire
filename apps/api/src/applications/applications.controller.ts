@@ -77,6 +77,7 @@ import {
   resolveWorkspaceReadScope,
   type WorkspacePermissionUser,
 } from "../auth/workspace-permission.util";
+import { CaptchaService, extractRequestIp } from "../common/captcha.service";
 
 @Controller("applications")
 export class ApplicationsController {
@@ -89,6 +90,9 @@ export class ApplicationsController {
     @Optional()
     @Inject(AiScoringService)
     private readonly aiScoringService?: AiScoringService,
+    @Optional()
+    @Inject(CaptchaService)
+    private readonly captchaService?: CaptchaService,
   ) {}
 
   private async resolveApplicationReadScope(
@@ -332,12 +336,14 @@ export class ApplicationsController {
       fileFilter: resumeFileFilter,
     }),
   )
-  create(
+  async create(
     @Body(DtoPipe(publicApplySchema)) dto: PublicApplySchema,
     @UploadedFiles()
     files: Express.Multer.File[],
     @Request()
     req?: {
+      ip?: string;
+      headers?: { "x-forwarded-for"?: string | string[] };
       user?: {
         id?: string;
         name?: string;
@@ -356,6 +362,10 @@ export class ApplicationsController {
         APP_ERROR_CODES.VALIDATION_ERROR,
         "Administrative fields (candidateId, resumeUrl, resumeFileName) are not permitted for public applications.",
       );
+    }
+    const remoteIp = extractRequestIp(req);
+    if (!req?.user?.organizationId) {
+      await this.captchaService?.verify(dto.captchaToken, remoteIp);
     }
     const uploadedFiles = Array.isArray(files) ? files : [];
     const uploaded =
@@ -377,6 +387,7 @@ export class ApplicationsController {
       uploaded,
       req?.user,
       screeningFiles.size > 0 ? screeningFiles : undefined,
+      remoteIp,
     );
   }
 

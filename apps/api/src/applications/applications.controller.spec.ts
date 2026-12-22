@@ -595,21 +595,58 @@ describe("ApplicationsController", () => {
       );
     });
 
-    it("rejects administrative fields when caller is unattached (organizationId: null) or unauthenticated (H-01)", () => {
+    it("rejects administrative fields when caller is unattached (organizationId: null) or unauthenticated (H-01)", async () => {
       const dto = {
         jobId: "00000000-0000-4000-8000-000000000001",
         candidateId: "00000000-0000-4000-8000-000000000002",
       };
 
-      expect(() =>
+      await expect(
         controller.create(dto, [], {
           user: { id: "usr-unattached", role: "ADMIN", organizationId: null },
         }),
-      ).toThrow("Administrative fields");
+      ).rejects.toThrow("Administrative fields");
 
-      expect(() => controller.create(dto, [], {})).toThrow(
+      await expect(controller.create(dto, [], {})).rejects.toThrow(
         "Administrative fields",
       );
+    });
+
+    it("verifies Turnstile captcha only for public/unattached callers and skips for logged-in org members", async () => {
+      const mockCaptcha = { verify: vi.fn().mockResolvedValue(undefined) };
+      const mockAppSvc = {
+        create: vi.fn().mockResolvedValue({ id: "app-1" }),
+      } as unknown as ApplicationsService;
+      const guardedController = new ApplicationsController(
+        mockAppSvc,
+        undefined,
+        undefined,
+        mockCaptcha as never,
+      );
+      const baseDto = {
+        jobId: "00000000-0000-4000-8000-000000000001",
+        candidateEmail: "applicant@example.com",
+        captchaToken: "cf-tok-123",
+      };
+
+      await guardedController.create(baseDto, [], {
+        headers: { "x-forwarded-for": "203.0.113.10, 10.0.0.1" },
+      });
+      expect(mockCaptcha.verify).toHaveBeenCalledTimes(1);
+      expect(mockCaptcha.verify).toHaveBeenCalledWith(
+        "cf-tok-123",
+        "203.0.113.10",
+      );
+
+      mockCaptcha.verify.mockClear();
+      await guardedController.create(baseDto, [], {
+        user: {
+          id: "recruiter-1",
+          role: Role.RECRUITER,
+          organizationId: "org-1",
+        },
+      });
+      expect(mockCaptcha.verify).not.toHaveBeenCalled();
     });
   });
 

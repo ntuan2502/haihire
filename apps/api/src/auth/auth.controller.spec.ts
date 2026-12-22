@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+import type { AuthActionTokenService } from "./auth-action-token.service";
+import type { CaptchaService } from "../common/captcha.service";
 import type { Response } from "express";
 
 describe("AuthController", () => {
@@ -391,6 +393,164 @@ describe("AuthController", () => {
         "private, max-age=31536000, immutable",
       );
       expect(mockStream.pipe).toHaveBeenCalledWith(res);
+    });
+  });
+
+  describe("Wave 1 auth verification, password reset & Turnstile endpoints", () => {
+    let mockActionTokens: {
+      requestPasswordReset: ReturnType<typeof vi.fn>;
+      resetPassword: ReturnType<typeof vi.fn>;
+      verifyEmail: ReturnType<typeof vi.fn>;
+      issueAndSendEmailVerification: ReturnType<typeof vi.fn>;
+    };
+    let mockCaptcha: {
+      isEnabled: ReturnType<typeof vi.fn>;
+      getSiteKey: ReturnType<typeof vi.fn>;
+      verify: ReturnType<typeof vi.fn>;
+    };
+    let wave1Controller: AuthController;
+    let resWithHeaders: {
+      cookie: ReturnType<typeof vi.fn>;
+      setHeader: ReturnType<typeof vi.fn>;
+    };
+
+    beforeEach(() => {
+      mockActionTokens = {
+        requestPasswordReset: vi.fn().mockResolvedValue({ success: true }),
+        resetPassword: vi.fn().mockResolvedValue({ success: true }),
+        verifyEmail: vi
+          .fn()
+          .mockResolvedValue({ success: true, verified: true }),
+        issueAndSendEmailVerification: vi
+          .fn()
+          .mockResolvedValue({ sent: true, alreadyVerified: false }),
+      };
+      mockCaptcha = {
+        isEnabled: vi.fn().mockReturnValue(true),
+        getSiteKey: vi.fn().mockReturnValue("0x4AAAA_TEST_SITE_KEY"),
+        verify: vi.fn().mockResolvedValue(undefined),
+      };
+      resWithHeaders = {
+        cookie: vi.fn(),
+        setHeader: vi.fn(),
+      };
+      wave1Controller = new AuthController(
+        mockAuthService as unknown as AuthService,
+        undefined,
+        mockActionTokens as unknown as AuthActionTokenService,
+        mockCaptcha as unknown as CaptchaService,
+      );
+    });
+
+    it("getPublicConfig sets Cache-Control header and returns Turnstile and verification settings", () => {
+      const cfg = wave1Controller.getPublicConfig(
+        resWithHeaders as unknown as Response,
+      );
+
+      expect(resWithHeaders.setHeader).toHaveBeenCalledWith(
+        "Cache-Control",
+        "public, max-age=60",
+      );
+      expect(cfg).toEqual({
+        turnstileEnabled: true,
+        turnstileSiteKey: "0x4AAAA_TEST_SITE_KEY",
+        emailVerificationRequired: expect.any(Boolean),
+      });
+    });
+
+    it("register verifies Turnstile captcha token before calling authService.register", async () => {
+      const callOrder: string[] = [];
+      mockCaptcha.verify.mockImplementation(async () => {
+        callOrder.push("captcha");
+      });
+      mockAuthService.register.mockImplementation(async () => {
+        callOrder.push("register");
+        return {
+          accessToken: "acc-1",
+          refreshToken: "ref-1",
+          user: { id: "u-1", organizationId: null },
+        };
+      });
+
+      const dto = {
+        email: "new@example.com",
+        password: "Password123!",
+        firstName: "New",
+        lastName: "User",
+        acceptLegalTerms: true,
+        captchaToken: "cf-tok-reg",
+      };
+
+      await wave1Controller.register(
+        dto,
+        resWithHeaders as unknown as Response,
+        { headers: { "x-forwarded-for": "198.51.100.7" } },
+      );
+
+      expect(callOrder).toEqual(["captcha", "register"]);
+      expect(mockCaptcha.verify).toHaveBeenCalledWith(
+        "cf-tok-reg",
+        "198.51.100.7",
+      );
+    });
+
+    it("forgotPassword verifies Turnstile captcha and delegates to authActionTokens.requestPasswordReset", async () => {
+      const result = await wave1Controller.forgotPassword(
+        { email: "alice@example.com", captchaToken: "cf-tok-fp" },
+        { ip: "192.0.2.5" },
+      );
+
+      expect(mockCaptcha.verify).toHaveBeenCalledWith("cf-tok-fp", "192.0.2.5");
+      expect(mockActionTokens.requestPasswordReset).toHaveBeenCalledWith(
+        "alice@example.com",
+      );
+      expect(result).toEqual({ success: true });
+    });
+
+    it("resetPassword calls authActionTokens.resetPassword and clears all auth cookies", async () => {
+      const result = await wave1Controller.resetPassword(
+        { token: "reset-token-1234567890", newPassword: "NewPassword123!" },
+        resWithHeaders as unknown as Response,
+      );
+
+      expect(mockActionTokens.resetPassword).toHaveBeenCalledWith(
+        "reset-token-1234567890",
+        "NewPassword123!",
+      );
+      expect(resWithHeaders.cookie).toHaveBeenCalledWith(
+        "haihire_token",
+        "",
+        expect.objectContaining({ maxAge: 0, httpOnly: true }),
+      );
+      expect(resWithHeaders.cookie).toHaveBeenCalledWith(
+        "haihire_refresh_token",
+        "",
+        expect.objectContaining({ maxAge: 0, httpOnly: true }),
+      );
+      expect(resWithHeaders.cookie).toHaveBeenCalledWith(
+        "haihire_has_org",
+        "",
+        expect.objectContaining({ maxAge: 0, httpOnly: false }),
+      );
+      expect(result).toEqual({ success: true });
+    });
+
+    it("verifyEmail and resendVerification delegate to AuthActionTokenService", async () => {
+      const verifyResult = await wave1Controller.verifyEmail({
+        token: "verify-token-1234567890",
+      });
+      expect(mockActionTokens.verifyEmail).toHaveBeenCalledWith(
+        "verify-token-1234567890",
+      );
+      expect(verifyResult).toEqual({ success: true, verified: true });
+
+      const resendResult = await wave1Controller.resendVerification({
+        user: { id: "u-99" },
+      });
+      expect(
+        mockActionTokens.issueAndSendEmailVerification,
+      ).toHaveBeenCalledWith("u-99", { enforceCooldown: true });
+      expect(resendResult).toEqual({ sent: true, alreadyVerified: false });
     });
   });
 });

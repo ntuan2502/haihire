@@ -21,6 +21,7 @@ import { toInstant } from "../../common/date.util";
 import { hasRemainingDocumentUrlReference } from "../../common/document-ref";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
+import { AbuseGuardService } from "../../common/abuse-guard.service";
 
 @Injectable()
 export class CandidatesDocumentsService {
@@ -40,6 +41,9 @@ export class CandidatesDocumentsService {
     @Optional()
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
+    @Optional()
+    @Inject(AbuseGuardService)
+    private readonly abuseGuard?: AbuseGuardService,
   ) {}
 
   async uploadDocument(
@@ -65,6 +69,7 @@ export class CandidatesDocumentsService {
       this.minioService,
       file,
       candidate.organizationId,
+      this.abuseGuard,
     );
 
     const newDocId = crypto.randomUUID();

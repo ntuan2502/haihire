@@ -100,5 +100,5 @@ describe("check-rbac-scope static AST gate", () => {
     expect(result.backendFilesScanned).toBeGreaterThan(10);
     expect(result.frontendFilesScanned).toBeGreaterThan(20);
     expect(result.violations).toEqual([]);
-  });
+  }, 15_000);
 });

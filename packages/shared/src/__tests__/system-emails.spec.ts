@@ -13,7 +13,9 @@ import {
   htmlToPlainText,
   redactSensitiveEmailHtml,
   renderEmailDocument,
+  renderEmailVerificationEmail,
   renderOrganizationTestEmail,
+  renderPasswordResetEmail,
   renderSystemTestEmail,
   renderWorkspaceInvitationEmail,
   sanitizeEmailAnchors,
@@ -108,20 +110,69 @@ describe("shared system email builders & layout shell", () => {
     expect(sysTest.html).toContain("HaiHire &lt;Admin&gt;");
   });
 
-  it("redacts sensitive invite and reset-password tokens in email logs", () => {
+  it("redacts sensitive invite, verify-email, and reset-password tokens in email logs", () => {
     const rawHtml =
       '<a href="https://haihire.tun.io.vn/auth/join/9f8e7d6c5b4a3210">Join</a>' +
+      '<a href="https://haihire.tun.io.vn/auth/verify-email/verify_TOK-456.abc">Verify</a>' +
       "<p>https://haihire.tun.io.vn/auth/reset-password/token_ABC-123.xyz</p>";
     const redacted = redactSensitiveEmailHtml(rawHtml);
 
     expect(redacted).not.toContain("9f8e7d6c5b4a3210");
+    expect(redacted).not.toContain("verify_TOK-456.abc");
     expect(redacted).not.toContain("token_ABC-123.xyz");
     expect(redacted).toContain(
       "https://haihire.tun.io.vn/auth/join/[REDACTED]",
     );
     expect(redacted).toContain(
+      "https://haihire.tun.io.vn/auth/verify-email/[REDACTED]",
+    );
+    expect(redacted).toContain(
       "https://haihire.tun.io.vn/auth/reset-password/[REDACTED]",
     );
+  });
+
+  it("renders email verification and password reset emails in English and Vietnamese with XSS escaping", () => {
+    const verifyEn = renderEmailVerificationEmail({
+      recipientName: "Alex <script>",
+      verifyUrl: "https://example.com/auth/verify-email/abc123token456789",
+      expiresInHours: 24,
+      locale: "en",
+    });
+    expect(verifyEn.subject).toContain("Verify your email address");
+    expect(verifyEn.html).toContain("Alex &lt;script&gt;");
+    expect(verifyEn.html).toContain("24 hours");
+    expect(verifyEn.html).toContain(
+      'href="https://example.com/auth/verify-email/abc123token456789"',
+    );
+
+    const verifyVi = renderEmailVerificationEmail({
+      recipientName: "Minh",
+      verifyUrl: "javascript:alert(1)",
+      expiresInHours: 24,
+      locale: "vi",
+    });
+    expect(verifyVi.subject).toContain("Xác thực địa chỉ email");
+    expect(verifyVi.html).toContain("24 giờ");
+    expect(verifyVi.html).not.toContain("javascript:");
+
+    const resetEn = renderPasswordResetEmail({
+      recipientName: "Taylor & Co",
+      resetUrl: "https://example.com/auth/reset-password/rst9876543210abc",
+      expiresInMinutes: 30,
+      locale: "en",
+    });
+    expect(resetEn.subject).toContain("Reset your");
+    expect(resetEn.html).toContain("Taylor &amp; Co");
+    expect(resetEn.html).toContain("30 minutes");
+
+    const resetVi = renderPasswordResetEmail({
+      recipientName: "Lan",
+      resetUrl: "https://example.com/auth/reset-password/rst9876543210abc",
+      expiresInMinutes: 30,
+      locale: "vi-VN",
+    });
+    expect(resetVi.subject).toContain("Đặt lại mật khẩu");
+    expect(resetVi.html).toContain("30 phút");
   });
 
   it("returns safe WYSIWYG previews for all system email keys", () => {

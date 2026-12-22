@@ -955,6 +955,7 @@ export async function runSeed(): Promise<void> {
         preferredLanguage: isDemo2Only ? "en" : "vi",
         preferredTimezone: isDemo2Only ? "UTC" : "Asia/Ho_Chi_Minh",
         avatarSource: uIdx % 3 === 1 ? "GRAVATAR" : "NONE",
+        emailVerifiedAt: seedClock.daysAgo(120),
         createdAt: seedClock.daysAgo(120),
         updatedAt: seedClock.daysAgo(2),
       },
@@ -966,6 +967,7 @@ export async function runSeed(): Promise<void> {
         preferredLanguage: isDemo2Only ? "en" : "vi",
         preferredTimezone: isDemo2Only ? "UTC" : "Asia/Ho_Chi_Minh",
         avatarSource: uIdx % 3 === 1 ? "GRAVATAR" : "NONE",
+        emailVerifiedAt: seedClock.daysAgo(120),
       },
     });
   }

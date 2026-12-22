@@ -29,10 +29,13 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const errObj = (
       exception && typeof exception === "object" ? exception : null
     ) as Record<string, unknown> | null;
+    const hasStructuredAppCode =
+      typeof errObj?.code === "string" && errObj.code.length > 0;
     const isThrottler =
       errObj?.name === "ThrottlerException" ||
       exception?.constructor?.name === "ThrottlerException" ||
-      errObj?.status === HttpStatus.TOO_MANY_REQUESTS;
+      (errObj?.status === HttpStatus.TOO_MANY_REQUESTS &&
+        !hasStructuredAppCode);
 
     if (isThrottler) {
       return response.status(HttpStatus.TOO_MANY_REQUESTS).json({

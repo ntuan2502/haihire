@@ -13,6 +13,7 @@ export const MODELS_WITHOUT_ORG_COLUMN = new Set([
   "User", // Decoupled from single-tenant state in Milestone 2 (no organizationId column)
   "UserSession", // User-scoped session rows without organizationId column
   "UserSecurityLog", // User-scoped security audit logs without organizationId column
+  "UserActionToken", // User-scoped one-time verification/reset tokens without organizationId column
 ]);
 
 // 2. Non-tenant-scoped or infrastructure service files excluded from tenant audit

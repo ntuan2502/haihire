@@ -91,7 +91,10 @@ docker compose --env-file .env.production -f docker-compose.prod.yml ps
 
 ## 4. Post-Deploy Verification (`scripts/smoke-and-load-test.ts`)
 
-Run [scripts/smoke-and-load-test.ts](../../scripts/smoke-and-load-test.ts) against the target environment (staging or pre-cutover endpoint; note it creates a synthetic `smoke_<timestamp>@prod.test` organization/job):
+Run [scripts/smoke-and-load-test.ts](../../scripts/smoke-and-load-test.ts) against the target environment:
+
+- **Staging / ephemeral mode** (when `REQUIRE_EMAIL_VERIFICATION=false` and Turnstile keys are unset): creates a synthetic `smoke_<timestamp>@prod.test` account (`acceptLegalTerms: true`) + organization, runs the flow, and deletes the temporary org in `finally`.
+- **Production / pre-verified mode** (when `REQUIRE_EMAIL_VERIFICATION=true` and/or Cloudflare Turnstile are enabled): set `SMOKE_TEST_EMAIL` and `SMOKE_TEST_PASSWORD` for a pre-verified smoke account belonging to a dedicated workspace. The script logs in directly without bypassing auth/Turnstile, executes authenticated apply (`POST /applications/apply`), preserves the workspace, and deletes only the synthetic smoke job.
 
 - Verifies `GET /health` returns HTTP `200` with `status: "ok"`.
 - Verifies `/metrics` exposes `http_requests_total` when accessible.

@@ -33,6 +33,11 @@ export const updateUserProfileSchema = z.object({
 
 export type UpdateUserProfileSchema = z.infer<typeof updateUserProfileSchema>;
 
+export const captchaTokenSchema = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+  z.string().trim().min(1).max(4096).optional(),
+);
+
 export const registerSchema = updateUserProfileSchema.extend({
   email: emailSchema,
   password: z
@@ -44,9 +49,49 @@ export const registerSchema = updateUserProfileSchema.extend({
   acceptLegalTerms: z.boolean().refine((val) => val === true, {
     message: "You must accept the Terms of Service and Privacy Policy",
   }),
+  captchaToken: captchaTokenSchema,
 });
 
 export type RegisterSchema = z.infer<typeof registerSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+  captchaToken: captchaTokenSchema,
+});
+
+export type ForgotPasswordSchema = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .min(16, "Invalid or expired password reset link")
+    .max(256, "Invalid or expired password reset link"),
+  newPassword: z
+    .string()
+    .min(
+      PASSWORD_MIN_LENGTH,
+      `Password must be at least ${PASSWORD_MIN_LENGTH} characters`,
+    ),
+});
+
+export type ResetPasswordSchema = z.infer<typeof resetPasswordSchema>;
+
+export const verifyEmailSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .min(16, "Invalid or expired verification link")
+    .max(256, "Invalid or expired verification link"),
+});
+
+export type VerifyEmailSchema = z.infer<typeof verifyEmailSchema>;
+
+export interface PublicAuthConfig {
+  turnstileEnabled: boolean;
+  turnstileSiteKey: string | null;
+  emailVerificationRequired: boolean;
+}
 
 export const USER_AVATAR_SOURCES = ["NONE", "UPLOAD", "GRAVATAR"] as const;
 export type UserAvatarSource = (typeof USER_AVATAR_SOURCES)[number];

@@ -32,6 +32,7 @@ import {
 import { EventsService } from "../../events/events.service";
 import { EmailSystemService } from "../../email/services/email-system.service";
 import { OrganizationsAuditLogService } from "./organizations-audit-log.service";
+import { AbuseGuardService } from "../../common/abuse-guard.service";
 import { env } from "../../config/env";
 import {
   attachOrganizationLogoUrl,
@@ -139,6 +140,9 @@ export class OrganizationsInvitesService {
     @Optional()
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
+    @Optional()
+    @Inject(AbuseGuardService)
+    private readonly abuseGuard?: AbuseGuardService,
   ) {}
 
   private resolveValidInviteRole(rawRole?: string | null): Role {
@@ -376,6 +380,7 @@ export class OrganizationsInvitesService {
       : null;
 
     if (invitedEmail) {
+      await this.abuseGuard?.assertUserEmailVerified(userId);
       const existingUser = await this.prisma.user.findFirst({
         where: { email: invitedEmail },
         select: { id: true, email: true },
@@ -410,6 +415,8 @@ export class OrganizationsInvitesService {
           );
         }
       }
+
+      await this.abuseGuard?.assertOrgDailyInviteEmailQuota(org.id);
 
       if (typeof this.prisma.inviteLink?.updateMany === "function") {
         await this.prisma.inviteLink.updateMany({

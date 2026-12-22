@@ -2,8 +2,8 @@
 
 HaiHire uses **PostgreSQL 19.0** managed through **Prisma `7`** with the native `@prisma/adapter-pg` driver adapter (`pg.Pool`) configured via [apps/api/prisma.config.ts](../../apps/api/prisma.config.ts) and [apps/api/src/prisma/schema.prisma](../../apps/api/src/prisma/schema.prisma).
 
-- **Models:** `34`
-- **Enums:** `25`
+- **Models:** `35`
+- **Enums:** `26`
 - **Soft-Delete Models (`deletedAt`, `deletedById`):** `Organization`, `Job`, `Candidate`, `Application`, `TrackingLink`, `Interview` (`6` models, 30-day self-service recovery window)
 - **PostgreSQL RLS:** `30` tenant-scoped tables enforced via `FORCE ROW LEVEL SECURITY` (`haihire_rls_user`, including `organization_member` and `platform_audit_log`) and `AsyncLocalStorage` transaction context
 - **Transaction Engine:** `AsyncLocalStorage`-backed `runInTransaction` / `PrismaService.transaction` (`apps/api/src/prisma/prisma.service.ts`)
@@ -47,14 +47,15 @@ Organization (tenant root, ownerId -> User, deletedAt?, deletedById?)
  └── OrganizationWebhookSetting (organizationId, eventType, provider)
 
 PlatformAuditLog (standalone platform-level audit trail)
-User (email unique, tokenVersion, avatarSource, preferredLanguage?, preferredTimezone?)
+User (email unique, emailVerifiedAt?, tokenVersion, avatarSource, preferredLanguage?, preferredTimezone?)
  ├── UserSession (userId, expiresAt, revokedAt?)
- └── UserSecurityLog (userId, action, status)
+ ├── UserSecurityLog (userId, action, status)
+ └── UserActionToken (userId, type, tokenHash unique, expiresAt, consumedAt?)
 ```
 
 ---
 
-## 2. Database Enums (`25`)
+## 2. Database Enums (`26`)
 
 | Enum                  | Values                                                                                                                                                                                                  |
 | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -83,15 +84,16 @@ User (email unique, tokenVersion, avatarSource, preferredLanguage?, preferredTim
 | `AiProxyMode`         | `SINGLE`, `FAILOVER`, `LOAD_BALANCE`                                                                                                                                                                    |
 | `AiFeatureRouteMode`  | `INHERIT_DEFAULT`, `SINGLE`, `FAILOVER`, `LOAD_BALANCE`                                                                                                                                                 |
 | `AiConnectionStatus`  | `UNTESTED`, `HEALTHY`, `ERROR`                                                                                                                                                                          |
+| `UserActionTokenType` | `EMAIL_VERIFY`, `PASSWORD_RESET`                                                                                                                                                                        |
 
 ---
 
-## 3. Prisma Models Inventory (`34`)
+## 3. Prisma Models Inventory (`35`)
 
 |  #  | Model                        | Table (`@@map`)                 | Tenant Isolation Column / Rule                                                                                                                                |           Soft Delete            |
 | :-: | :--------------------------- | :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------: |
 |  1  | `Organization`               | `organization`                  | Root entity (`id`, partial unique `[slug] WHERE "deletedAt" IS NULL`, `ownerId` `Restrict`, optional `logoObjectKey` / `logoMimeType` / `logoUpdatedAt`)      | Yes (`deletedAt`, `deletedById`) |
-|  2  | `User`                       | `user`                          | Global identity (`email` unique, `tokenVersion`, `avatarSource`, `OrganizationMember` join)                                                                   |                No                |
+|  2  | `User`                       | `user`                          | Global identity (`email` unique, `emailVerifiedAt?`, `tokenVersion`, `avatarSource`, `OrganizationMember` join)                                               |                No                |
 |  3  | `OrganizationMember`         | `organization_member`           | `organizationId` (Cascade), unique `[organizationId, userId]`, indexed `[userId, lastAccessedAt]`                                                             |                No                |
 |  4  | `OrganizationRolePermission` | `organization_role_permission`  | `organizationId` (Cascade), unique `[organizationId, role, permission]`                                                                                       |                No                |
 |  5  | `InviteLink`                 | `invite_link`                   | `organizationId` (Cascade), `token` unique, optional `invitedEmail`                                                                                           |                No                |
@@ -124,13 +126,14 @@ User (email unique, tokenVersion, avatarSource, preferredLanguage?, preferredTim
 | 32  | `OrganizationAiConnection`   | `organization_ai_connection`    | `organizationId` (Cascade), AES-256 encrypted API key, health status, indexed `[organizationId, isEnabled]`                                                   |                No                |
 | 33  | `OrganizationAiFeatureRoute` | `organization_ai_feature_route` | `organizationId` (Cascade), unique `[organizationId, feature]`, per-feature proxy routing                                                                     |                No                |
 | 34  | `ApplicationAiEvaluation`    | `application_ai_evaluation`     | `organizationId` (Cascade), `applicationId` unique (Cascade), AI score breakdown & status, indexed `[organizationId, status]`                                 |                No                |
+| 35  | `UserActionToken`            | `user_action_token`             | User-scoped (`userId` Cascade), `tokenHash` unique, indexed `[userId, type, consumedAt, expiresAt]` & `[expiresAt]`                                           |                No                |
 
 ---
 
 ## 4. Schema Evolution & Critical Query Invariants
 
 - **PostgreSQL Datasource Configuration:** Since Prisma `7`, `datasource db` in `schema.prisma` omits inline `url`; database connections resolve from `apps/api/prisma.config.ts` (`env("DATABASE_URL")`) and `PrismaPg` at runtime.
-- **Schema Synchronization:** Versioned SQL migrations (`28` migration directories in `apps/api/src/prisma/migrations/`, including Wave 2 partial unique indexes and default pipeline stage columns in `20261129000000_wave2_unique_indexes_and_default_stages` through `20261209140000_note_edit_history`) apply via `pnpm db:migrate` (`prisma migrate deploy`) + `pnpm db:generate`.
+- **Schema Synchronization:** Versioned SQL migrations (`29` migration directories in `apps/api/src/prisma/migrations/`, including Wave 2 partial unique indexes and default pipeline stage columns in `20261129000000_wave2_unique_indexes_and_default_stages` through `20261222000000_auth_action_tokens_and_email_verification`) apply via `pnpm db:migrate` (`prisma migrate deploy`) + `pnpm db:generate`.
 - **Partial Unique Indexes & 30-Day Soft Delete Recovery:** All `6` core entities (`Organization`, `Job`, `Candidate`, `Application`, `TrackingLink`, `Interview`) support soft delete with `deletedAt` + `deletedById` and a 30-day self-service recovery window (`SOFT_DELETE_RECOVERY_DAYS = 30`), while remaining in PostgreSQL & MinIO indefinitely after expiry (support/super-admin recovery only). `Organization` (`uq_organization_slug_active` on `[slug]`), `Candidate` (`[organizationId, email]`), `Application` (`uq_application_candidate_job_active` on `[candidateId, jobId]`), `TrackingLink` (`[token]`), `EmailTemplate` (`uq_email_template_org_type_system` on `[organizationId, type]` where `"isSystem" = true`), and `PipelineStage` (`uq_pipeline_stage_default_job_category` on `[organizationId, jobId, category]` where `"isDefault" = true`) use PostgreSQL partial unique indexes (`WHERE "deletedAt" IS NULL` or partial predicate); `Organization` additionally enforces a 30-day slug reservation window in `OrganizationsCoreService`. Deleting a parent (`Organization`, `Job`, `Candidate`, `Application`) preserves child `deletedAt` timestamps so restoring a parent brings back previously active children without touching previously deleted children.
-- **Strict Tenant Column Isolation & RLS:** `30` of `34` models carry `organizationId` (only `Organization`, `User`, `UserSession`, and `UserSecurityLog` omit it), and all `30` tenant-scoped tables enforce PostgreSQL `FORCE ROW LEVEL SECURITY` via `haihire_rls_user` (`SET LOCAL ROLE haihire_rls_user` inside `PrismaService.transaction()`).
-- **Operational Data Retention & Outbox Relay:** Daily BullMQ retention job (`audit-log-retention-queue` / `audit-log-retention-dlq`, `03:00`) purges expired org audit logs (under per-org `auditLogRetentionDays`) and cleans expired/revoked `UserSession`, old `UserSecurityLog`, aged `Notification`, and processed `OutboxEvent` rows inside `withSystemRlsBypass`; failed/retried transactional outbox relays execute via `outbox-relay-queue` / `outbox-relay-dlq`.
+- **Strict Tenant Column Isolation & RLS:** `30` of `35` models carry `organizationId` (only `Organization`, `User`, `UserSession`, `UserSecurityLog`, and `UserActionToken` omit it), and all `30` tenant-scoped tables enforce PostgreSQL `FORCE ROW LEVEL SECURITY` via `haihire_rls_user` (`SET LOCAL ROLE haihire_rls_user` inside `PrismaService.transaction()`).
+- **Operational Data Retention & Outbox Relay:** Daily BullMQ retention job (`audit-log-retention-queue` / `audit-log-retention-dlq`, `03:00`) purges expired org audit logs (under per-org `auditLogRetentionDays`) and cleans expired/revoked `UserSession`, old `UserSecurityLog`, expired/consumed `UserActionToken`, aged `Notification`, and processed `OutboxEvent` rows inside `withSystemRlsBypass`; failed/retried transactional outbox relays execute via `outbox-relay-queue` / `outbox-relay-dlq`.

@@ -6,19 +6,19 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 
 | Metric                                           |                  Count |
 | ------------------------------------------------ | ---------------------: |
-| Prisma models                                    |                     34 |
-| Prisma enums                                     |                     25 |
-| Prisma SQL migrations                            |                     28 |
+| Prisma models                                    |                     35 |
+| Prisma enums                                     |                     26 |
+| Prisma SQL migrations                            |                     29 |
 | PostgreSQL FORCE RLS tables                      |                     30 |
 | Project modules registered directly in AppModule |                     18 |
 | Tenant-scoped backend modules                    |                     12 |
 | Backend controllers                              |                     15 |
-| API endpoints                                    | 155 (154 REST + 1 SSE) |
-| Shared APP_ERROR_CODES                           |                     78 |
+| API endpoints                                    | 160 (159 REST + 1 SSE) |
+| Shared APP_ERROR_CODES                           |                     87 |
 | RBAC permissions                                 |                     43 |
 | SSE AppEventTypes                                |                     20 |
-| Playwright spec files                            |                     20 |
-| Playwright test declarations                     |                     90 |
+| Playwright spec files                            |                     21 |
+| Playwright test declarations                     |                     96 |
 | CI gates defined in check-all                    |                     23 |
 | Prometheus alert rules                           |                     20 |
 | Keys in the local environment template           |                     24 |

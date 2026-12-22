@@ -1,4 +1,4 @@
-# REST & SSE API Overview (`15` Controllers / `154` Endpoints)
+# REST & SSE API Overview (`15` Controllers / `160` Endpoints)
 
 HaiHire exposes a REST API plus one Server-Sent Events (SSE) stream from `apps/api` (`PORT=3001` default, routed by Caddy App Gateway in [deploy/caddy/Caddyfile](../../deploy/caddy/Caddyfile)).
 
@@ -19,16 +19,16 @@ HaiHire exposes a REST API plus one Server-Sent Events (SSE) stream from `apps/a
 }
 ```
 
-Every `APP_ERROR_CODES` key (`78` codes in [packages/shared/src/errors.ts](../../packages/shared/src/errors.ts)) maps to localized English and Vietnamese messages via `getApiErrorMessage()` on the frontend.
+Every `APP_ERROR_CODES` key (`87` codes in [packages/shared/src/errors.ts](../../packages/shared/src/errors.ts)) maps to localized English and Vietnamese messages via `getApiErrorMessage()` on the frontend.
 
 ---
 
-## 2. Endpoint Surface Summary (`154` Total — `153` REST + `1` SSE)
+## 2. Endpoint Surface Summary (`160` Total — `159` REST + `1` SSE)
 
 | Controller                  | Prefix              | Endpoints | Highlights & Primary Auth                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | :-------------------------- | :------------------ | :-------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AppController`             | `/`                 |    `3`    | `GET /`, `GET /health` (Postgres/Redis/MinIO probes), `GET /metrics` (`METRICS_TOKEN` Bearer)                                                                                                                                                                                                                                                                                                                                                                      |
-| `AuthController`            | `/auth`             |   `16`    | `POST login/register/refresh/logout/change-password`, `GET me`, `PATCH me/profile`, `PATCH me/preferences`, `POST/PATCH me/avatar`, `GET avatars/:userId`, `GET me/permissions`, `GET sessions`, `DELETE sessions/:sessionId`, `POST sessions/revoke-others`, `GET security-logs`                                                                                                                                                                                  |
+| `AuthController`            | `/auth`             |   `21`    | `GET public-config`, `POST login/register/forgot-password/reset-password/verify-email/resend-verification/refresh/logout/change-password`, `GET me`, `PATCH me/profile`, `PATCH me/preferences`, `POST/PATCH me/avatar`, `GET avatars/:userId`, `GET me/permissions`, `GET sessions`, `DELETE sessions/:sessionId`, `POST sessions/revoke-others`, `GET security-logs`                                                                                             |
 | `OrganizationsController`   | `/organizations`    |   `35`    | `POST /`, `POST /join`, `GET my`, `GET my/nav-counts`, `GET my/all`, `GET my/deleted`, `POST :id/restore`, `POST switch`, `POST my/leave`, members CRUD, role permission overrides/resets, `GET my/audit-log`, `GET my/audit-log/export`, `GET my/audit-log/stats`, `PATCH my/audit-log/retention`, `PATCH/DELETE my`, `POST/DELETE my/logo`, `POST my/transfer-ownership`, invite links CRUD/resend/usages/public/join, `GET public/:slug`, `GET public/:id/logo` |
 | `TrashController`           | `/trash`            |    `2`    | `GET /` (list recoverable soft-deleted items within 30 days), `POST :entityType/:id/restore` (`JwtAuthGuard` + `ActiveTenantGuard`, role/delete-permission scoped)                                                                                                                                                                                                                                                                                                 |
 | `JobsController`            | `/jobs`             |   `11`    | `GET /`, `GET public`, `GET careers/:orgSlug/:jobSlug`, `GET :id`, `POST screening-questions/generate`, `POST generate-scoring-criteria`, `POST /`, `PATCH :id`, `DELETE :id`, `GET :id/stages`, `PATCH :id/stages`                                                                                                                                                                                                                                                |
@@ -45,16 +45,16 @@ Every `APP_ERROR_CODES` key (`78` codes in [packages/shared/src/errors.ts](../..
 
 ---
 
-## 3. Domain Error Codes Catalog (`78` `APP_ERROR_CODES`)
+## 3. Domain Error Codes Catalog (`87` `APP_ERROR_CODES`)
 
-- **Organizations (`23`):** `ORG_SLUG_ALREADY_EXISTS`, `ORG_NOT_FOUND`, `ORG_NAME_REQUIRED`, `ORG_SLUG_REQUIRED`, `ORG_MEMBER_ALREADY_EXISTS`, `ORG_INVITE_INVALID`, `ORG_INVITE_EXPIRED`, `ORG_INVITE_REVOKED`, `ORG_INVITE_MAX_USES_REACHED`, `ORG_INVITE_EMAIL_MISMATCH`, `ORG_USER_NO_ORG`, `ORG_CANNOT_CHANGE_OWNER_ROLE`, `ORG_CANNOT_CHANGE_SELF_ROLE`, `ORG_CANNOT_REMOVE_SELF`, `ORG_CANNOT_REMOVE_OWNER`, `ORG_OWNER_CANNOT_LEAVE`, `ORG_CANNOT_TRANSFER_TO_SELF`, `ORG_TRANSFER_TARGET_NOT_MEMBER`, `ORG_NOT_OWNER`, `ORG_MEMBER_NOT_FOUND`, `ORG_FORBIDDEN_ACTION`, `ORG_ADMIN_PERMISSIONS_IMMUTABLE`, `ORG_DELETED`
+- **Organizations (`26`):** `ORG_SLUG_ALREADY_EXISTS`, `ORG_NOT_FOUND`, `ORG_NAME_REQUIRED`, `ORG_SLUG_REQUIRED`, `ORG_MEMBER_ALREADY_EXISTS`, `ORG_INVITE_INVALID`, `ORG_INVITE_EXPIRED`, `ORG_INVITE_REVOKED`, `ORG_INVITE_MAX_USES_REACHED`, `ORG_INVITE_EMAIL_MISMATCH`, `ORG_INVITE_DAILY_LIMIT_REACHED`, `ORG_MAX_OWNED_LIMIT_REACHED`, `ORG_STORAGE_QUOTA_EXCEEDED`, `ORG_USER_NO_ORG`, `ORG_CANNOT_CHANGE_OWNER_ROLE`, `ORG_CANNOT_CHANGE_SELF_ROLE`, `ORG_CANNOT_REMOVE_SELF`, `ORG_CANNOT_REMOVE_OWNER`, `ORG_OWNER_CANNOT_LEAVE`, `ORG_CANNOT_TRANSFER_TO_SELF`, `ORG_TRANSFER_TARGET_NOT_MEMBER`, `ORG_NOT_OWNER`, `ORG_MEMBER_NOT_FOUND`, `ORG_FORBIDDEN_ACTION`, `ORG_ADMIN_PERMISSIONS_IMMUTABLE`, `ORG_DELETED`
 - **Trash & Soft-Delete Recovery (`5`):** `RECOVERY_WINDOW_EXPIRED`, `RESTORE_PARENT_DELETED`, `RESTORE_CONFLICT_EMAIL`, `RESTORE_CONFLICT_APPLICATION`, `RESTORE_CONFLICT_SLUG`
 - **Jobs (`4`):** `JOB_NOT_FOUND`, `JOB_ID_REQUIRED`, `JOB_NOT_ACCEPTING_APPLICATIONS`, `JOB_INVALID_ORGANIZATION`
 - **Applications & Uploads (`13`):** `APPLICATION_NOT_FOUND`, `APPLICATION_INVALID_ORGANIZATION`, `APPLICATION_INVALID_STAGE_TRANSITION`, `APPLICATION_STAGE_CONFLICT`, `CANDIDATE_INFO_REQUIRED`, `CANDIDATE_ORG_MISMATCH`, `CANDIDATE_ALREADY_APPLIED`, `DOCUMENT_FILE_REQUIRED`, `DOCUMENT_UPLOAD_FAILED`, `DOCUMENT_NOT_FOUND`, `DOCUMENT_RETRIEVE_FAILED`, `UPLOAD_TRUNCATED_FILE`, `TENANT_ID_REQUIRED_FOR_UPLOAD`
 - **Candidates (`3`):** `CANDIDATE_NOT_FOUND`, `CANDIDATE_EMAIL_EXISTS`, `CANDIDATE_ORG_REQUIRED`
 - **Interviews (`3`):** `INTERVIEW_NOT_FOUND`, `INTERVIEW_APP_NOT_FOUND`, `INTERVIEW_INVALID_ORGANIZATION`
 - **Email Settings & Templates (`6`):** `EMAIL_TEMPLATE_NOT_FOUND`, `EMAIL_TEMPLATE_SYSTEM_PROTECTED`, `EMAIL_FLOW_NOT_FOUND`, `EMAIL_SETTINGS_NOT_FOUND`, `EMAIL_SETTINGS_INVALID`, `EMAIL_ORG_REQUIRED`
-- **Auth & Permissions (`8`):** `INVALID_CREDENTIALS`, `INVALID_CURRENT_PASSWORD`, `USER_EMAIL_EXISTS`, `USER_SESSION_EXPIRED`, `UNAUTHORIZED`, `FORBIDDEN`, `FORBIDDEN_READ_ONLY`, `SSE_UNAUTHORIZED`
+- **Auth & Permissions (`14`):** `INVALID_CREDENTIALS`, `INVALID_CURRENT_PASSWORD`, `USER_EMAIL_EXISTS`, `USER_SESSION_EXPIRED`, `UNAUTHORIZED`, `FORBIDDEN`, `FORBIDDEN_READ_ONLY`, `SSE_UNAUTHORIZED`, `AUTH_EMAIL_NOT_VERIFIED`, `AUTH_ACTION_TOKEN_INVALID`, `AUTH_VERIFICATION_COOLDOWN`, `AUTH_VERIFICATION_DAILY_LIMIT_REACHED`, `CAPTCHA_REQUIRED`, `CAPTCHA_VERIFICATION_FAILED`
 - **Sourcing (`1`):** `TRACKING_LINK_NOT_FOUND`
 - **Webhook Settings (`3`):** `WEBHOOK_SETTING_NOT_FOUND`, `WEBHOOK_TEST_FAILED`, `WEBHOOK_PROVIDER_MISMATCH`
 - **AI Settings & Generation (`5`):** `AI_NOT_CONFIGURED`, `AI_CONNECTION_NOT_FOUND`, `AI_CONNECTION_FAILED`, `AI_ALL_PROVIDERS_FAILED`, `AI_GENERATION_FAILED`

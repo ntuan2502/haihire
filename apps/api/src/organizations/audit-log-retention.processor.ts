@@ -86,6 +86,7 @@ export class AuditLogRetentionProcessor
       oldSecurityLogs: number;
       oldNotifications: number;
       processedOutboxEvents: number;
+      expiredActionTokens?: number;
     };
   }> {
     if (!job) {

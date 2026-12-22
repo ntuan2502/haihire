@@ -186,6 +186,22 @@ export const vi: TranslationSchema = {
       "Bạn chỉ có quyền xem và không có quyền thực hiện thao tác này.",
     SSE_UNAUTHORIZED:
       "Phiên kết nối luồng sự kiện thời gian thực không hợp lệ hoặc đã hết hạn.",
+    AUTH_EMAIL_NOT_VERIFIED:
+      "Vui lòng xác thực địa chỉ email trước khi thực hiện thao tác này.",
+    AUTH_ACTION_TOKEN_INVALID:
+      "Liên kết này không hợp lệ, đã hết hạn hoặc đã được sử dụng.",
+    AUTH_VERIFICATION_COOLDOWN:
+      "Vui lòng đợi {seconds} giây trước khi yêu cầu gửi lại email xác thực.",
+    AUTH_VERIFICATION_DAILY_LIMIT_REACHED:
+      "Đã đạt giới hạn gửi email xác thực trong ngày ({max} lần). Vui lòng thử lại vào ngày mai.",
+    CAPTCHA_REQUIRED: "Vui lòng hoàn thành bước xác minh bảo mật.",
+    CAPTCHA_VERIFICATION_FAILED: "Xác minh bảo mật thất bại. Vui lòng thử lại.",
+    ORG_MAX_OWNED_LIMIT_REACHED:
+      "Bạn đã đạt số lượng không gian làm việc sở hữu tối đa ({max}).",
+    ORG_STORAGE_QUOTA_EXCEEDED:
+      "Dung lượng lưu trữ của không gian làm việc ({limitMb} MB) đã đầy. Vui lòng xóa bớt tệp cũ trước khi tải lên.",
+    ORG_INVITE_DAILY_LIMIT_REACHED:
+      "Đã đạt giới hạn email mời thành viên trong ngày ({max}). Vui lòng thử lại vào ngày mai.",
     TRACKING_LINK_NOT_FOUND: "Không tìm thấy liên kết theo dõi nguồn ứng viên.",
     WEBHOOK_SETTING_NOT_FOUND: "Không tìm thấy cấu hình webhook cho tổ chức.",
     WEBHOOK_TEST_FAILED:
@@ -305,6 +321,52 @@ export const vi: TranslationSchema = {
     loginLink: "Đăng nhập",
     quickLoginDev: "Tài khoản mẫu trải nghiệm nhanh:",
     alreadySignedIn: "Đã đăng nhập thành công. Đang chuyển hướng...",
+    forgotPasswordLink: "Quên mật khẩu?",
+    forgotPasswordBadge: "Khôi phục tài khoản",
+    forgotPasswordTitle: "Quên mật khẩu?",
+    forgotPasswordSubtitle:
+      "Nhập email tài khoản của bạn để nhận liên kết đặt lại mật khẩu dùng một lần.",
+    forgotPasswordSubmit: "Gửi liên kết đặt lại",
+    forgotPasswordSending: "Đang gửi liên kết...",
+    forgotPasswordSentTitle: "Hãy kiểm tra hộp thư của bạn",
+    forgotPasswordSentDescription:
+      "Nếu email này tồn tại trong hệ thống, chúng tôi đã gửi liên kết đặt lại mật khẩu có hiệu lực trong {minutes} phút.",
+    backToLogin: "Quay lại đăng nhập",
+    resetPasswordBadge: "Đặt lại mật khẩu",
+    resetPasswordTitle: "Tạo mật khẩu mới",
+    resetPasswordSubtitle:
+      "Chọn mật khẩu mới an toàn. Tất cả phiên đăng nhập cũ sẽ được đăng xuất sau khi lưu.",
+    resetPasswordNewLabel: "Mật khẩu mới",
+    resetPasswordNewPlaceholder: "Nhập mật khẩu mới",
+    resetPasswordConfirmLabel: "Xác nhận mật khẩu mới",
+    resetPasswordConfirmPlaceholder: "Nhập lại mật khẩu mới",
+    resetPasswordMismatch: "Mật khẩu xác nhận không khớp.",
+    resetPasswordSubmit: "Đặt lại mật khẩu",
+    resetPasswordSubmitting: "Đang cập nhật mật khẩu...",
+    resetPasswordInvalidTitle: "Liên kết đặt lại không hợp lệ",
+    resetPasswordSuccessTitle: "Đã cập nhật mật khẩu",
+    resetPasswordSuccessDescription:
+      "Mật khẩu của bạn đã được đặt lại và các phiên cũ đã được đăng xuất. Bạn có thể đăng nhập bằng mật khẩu mới.",
+    requestNewResetLink: "Yêu cầu liên kết mới",
+    verifyEmailPendingTitle: "Đang xác thực email...",
+    verifyEmailPendingDescription:
+      "Vui lòng chờ trong giây lát trong khi chúng tôi xác nhận liên kết của bạn.",
+    verifyEmailSuccessTitle: "Xác thực email thành công",
+    verifyEmailSuccessDescription:
+      "Địa chỉ email của bạn đã được xác thực. Bây giờ bạn có thể tạo không gian làm việc và mời thành viên.",
+    verifyEmailAlreadyVerified:
+      "Địa chỉ email của bạn đã được xác thực trước đó.",
+    verifyEmailInvalidTitle: "Liên kết xác thực không hợp lệ",
+    verifyEmailGoDashboard: "Vào bảng điều khiển",
+    verifyEmailGoOnboarding: "Tiếp tục thiết lập không gian làm việc",
+    verifyEmailBannerTitle: "Xác thực địa chỉ email của bạn",
+    verifyEmailBannerDescription:
+      "Vui lòng xác thực {email} để tạo không gian làm việc mới và gửi email mời thành viên.",
+    verifyEmailResendButton: "Gửi lại email",
+    verifyEmailResending: "Đang gửi...",
+    verifyEmailResendCooldown: "Gửi lại sau {seconds}s",
+    verifyEmailResendSuccess: "Đã gửi email xác thực đến {email}.",
+    captchaRequired: "Vui lòng hoàn thành bước xác minh bảo mật.",
     demoAdminDesc: "Quản trị viên cả 2 tổ chức (demo-1 VI, demo-2 EN)",
     demoAdmin1Desc: "Chủ sở hữu demo-1 (VI) • Tuyển dụng tại demo-2 (EN)",
     demoAdmin2Desc:
@@ -1938,6 +2000,10 @@ export const vi: TranslationSchema = {
         AUTH_LOGOUT: "Đăng xuất",
         AUTH_PASSWORD_CHANGED: "Đổi mật khẩu",
         AUTH_PASSWORD_CHANGE_FAILED: "Đổi mật khẩu thất bại",
+        AUTH_VERIFICATION_SENT: "Đã gửi liên kết xác thực email",
+        AUTH_EMAIL_VERIFIED: "Đã xác thực địa chỉ email",
+        AUTH_PASSWORD_RESET_REQUESTED: "Đã yêu cầu đặt lại mật khẩu",
+        AUTH_PASSWORD_RESET_COMPLETED: "Đã hoàn tất đặt lại mật khẩu",
         AUTH_TOKEN_REUSE_DETECTED: "Phát hiện & chặn dùng lại token cũ",
         AUTH_SESSION_REVOKED: "Đăng xuất thiết bị từ xa",
         AUTH_ALL_SESSIONS_REVOKED: "Đăng xuất tất cả thiết bị khác",

@@ -38,6 +38,11 @@ import {
   buildCareerJobSlug,
   buildCareerJobPath,
   ORG_SLUG_REGEX,
+  registerSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
+  publicApplySchema,
 } from "../index";
 
 describe("@haihire/shared Contracts", () => {
@@ -526,6 +531,60 @@ describe("@haihire/shared Contracts", () => {
           title: "Product Designer",
         }),
       ).toBe("/careers/acme-corp/product-designer-12345678");
+    });
+
+    it("validates Wave 1 auth action and captchaToken schemas", () => {
+      const regParsed = registerSchema.safeParse({
+        firstName: "Jane",
+        lastName: "Doe",
+        email: "jane@example.com",
+        password: "strong-password-123",
+        acceptLegalTerms: true,
+        captchaToken: "",
+      });
+      expect(regParsed.success).toBe(true);
+      expect(
+        regParsed.success ? regParsed.data.captchaToken : "FAIL",
+      ).toBeUndefined();
+
+      expect(
+        forgotPasswordSchema.safeParse({
+          email: "jane@example.com",
+          captchaToken: "cf-token-123",
+        }).success,
+      ).toBe(true);
+
+      expect(
+        resetPasswordSchema.safeParse({
+          token: "short",
+          newPassword: "strong-password-123",
+        }).success,
+      ).toBe(false);
+
+      expect(
+        resetPasswordSchema.safeParse({
+          token: "a-valid-token-at-least-16-chars",
+          newPassword: "strong-password-123",
+        }).success,
+      ).toBe(true);
+
+      expect(
+        verifyEmailSchema.safeParse({
+          token: "a-valid-token-at-least-16-chars",
+        }).success,
+      ).toBe(true);
+
+      const applyParsed = publicApplySchema.safeParse({
+        jobId: "12345678-90ab-4def-8234-567890abcdef",
+        firstName: "Jane",
+        lastName: "Doe",
+        email: "jane@example.com",
+        captchaToken: "",
+      });
+      expect(applyParsed.success).toBe(true);
+      expect(
+        applyParsed.success ? applyParsed.data.captchaToken : "FAIL",
+      ).toBeUndefined();
     });
   });
 });

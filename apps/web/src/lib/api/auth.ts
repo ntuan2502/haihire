@@ -4,7 +4,14 @@ import type {
   UpdateUserProfilePayload,
   User,
 } from "@/types";
-import type { UserSecurityAction } from "@haihire/shared";
+import type {
+  ForgotPasswordSchema,
+  PublicAuthConfig,
+  RegisterSchema,
+  ResetPasswordSchema,
+  UserSecurityAction,
+  VerifyEmailSchema,
+} from "@haihire/shared";
 
 export interface UserSessionRecord {
   id: string;
@@ -37,6 +44,63 @@ export interface UserSecurityLogsResponse {
 }
 
 export const authApi = {
+  getPublicConfig: async (): Promise<PublicAuthConfig> => {
+    const response = await api.get<PublicAuthConfig>("/auth/public-config");
+    return response.data;
+  },
+
+  register: async (
+    data: RegisterSchema,
+  ): Promise<{ accessToken: string; refreshToken?: string; user: User }> => {
+    const response = await api.post<{
+      accessToken: string;
+      refreshToken?: string;
+      user: User;
+    }>("/auth/register", data);
+    return response.data;
+  },
+
+  forgotPassword: async (
+    data: ForgotPasswordSchema,
+  ): Promise<{ success: boolean }> => {
+    const response = await api.post<{ success: boolean }>(
+      "/auth/forgot-password",
+      data,
+    );
+    return response.data;
+  },
+
+  resetPassword: async (
+    data: ResetPasswordSchema,
+  ): Promise<{ success: boolean }> => {
+    const response = await api.post<{ success: boolean }>(
+      "/auth/reset-password",
+      data,
+    );
+    return response.data;
+  },
+
+  verifyEmail: async (
+    data: VerifyEmailSchema,
+  ): Promise<{ success: boolean; verified: boolean }> => {
+    const response = await api.post<{ success: boolean; verified: boolean }>(
+      "/auth/verify-email",
+      data,
+    );
+    return response.data;
+  },
+
+  resendVerification: async (): Promise<{
+    sent: boolean;
+    alreadyVerified: boolean;
+  }> => {
+    const response = await api.post<{
+      sent: boolean;
+      alreadyVerified: boolean;
+    }>("/auth/resend-verification");
+    return response.data;
+  },
+
   getMe: async (): Promise<User> => {
     const response = await api.get<User>("/auth/me");
     return response.data;

@@ -38,6 +38,7 @@ const PROXIED_PRISMA_DELEGATES = new Set<string>([
   "platformAuditLog",
   "userSecurityLog",
   "userSession",
+  "userActionToken",
   "applicationNote",
   "candidateNote",
   "pipelineStage",

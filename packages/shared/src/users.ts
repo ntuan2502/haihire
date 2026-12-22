@@ -40,6 +40,8 @@ export interface User {
   avatarSource?: UserAvatarSource;
   preferredLanguage?: OrgLanguage | null;
   preferredTimezone?: string | null;
+  emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
   organizationId?: string | null;
   organization?: Organization | null;
   createdAt: string;

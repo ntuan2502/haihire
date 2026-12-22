@@ -1100,5 +1100,49 @@ describe("OrganizationsCoreService", () => {
       );
       expect(mockEvents.emit).not.toHaveBeenCalled();
     });
+
+    it("enforces MAX_OWNED_ORGS_PER_USER via AbuseGuardService on restoreOrg and transferOwnership", async () => {
+      const deletedAt = new Date();
+      organizationTable.store.push({
+        id: "org-cap-restore",
+        name: "Restore Cap Org",
+        slug: "restore-cap-org",
+        ownerId: "user-owner",
+        deletedAt,
+        deletedById: "user-owner",
+        createdAt: deletedAt.toISOString(),
+      });
+      const mockAbuseGuard = {
+        assertCanCreateOrganization: vi
+          .fn()
+          .mockRejectedValueOnce(new Error("MAX_OWNED_ORGS_REACHED"))
+          .mockRejectedValueOnce(new Error("MAX_OWNED_ORGS_REACHED")),
+      };
+      const guardedService = new OrganizationsCoreService(
+        mockPrisma,
+        undefined,
+        undefined,
+        undefined,
+        mockAbuseGuard as never,
+      );
+
+      await expect(
+        guardedService.restoreOrg("user-owner", "org-cap-restore"),
+      ).rejects.toThrow("MAX_OWNED_ORGS_REACHED");
+      expect(mockAbuseGuard.assertCanCreateOrganization).toHaveBeenCalledWith(
+        "user-owner",
+        expect.anything(),
+        { skipEmailVerificationCheck: true },
+      );
+
+      await expect(
+        guardedService.transferOwnership("user-owner", "user-admin"),
+      ).rejects.toThrow("MAX_OWNED_ORGS_REACHED");
+      expect(mockAbuseGuard.assertCanCreateOrganization).toHaveBeenCalledWith(
+        "user-admin",
+        expect.anything(),
+        { skipEmailVerificationCheck: true },
+      );
+    });
   });
 });

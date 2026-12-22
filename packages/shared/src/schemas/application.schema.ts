@@ -9,6 +9,7 @@ import {
   USER_NAME_MAX_LENGTH,
 } from "../constants";
 import { candidatePhoneSchema } from "./candidate.schema";
+import { captchaTokenSchema } from "./auth.schema";
 import { emptyToUndefined } from "./common.schema";
 
 const coerceBooleanFromFormData = (val: unknown): unknown => {
@@ -122,6 +123,7 @@ export const publicApplySchema = z
     screeningAnswers: z.string().optional(),
     privacyConsent: optionalBooleanFromFormData,
     talentPoolConsent: optionalBooleanFromFormData,
+    captchaToken: captchaTokenSchema,
   })
   .superRefine((data, ctx) => {
     if (!data.candidateId) {

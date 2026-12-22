@@ -190,6 +190,10 @@ export const en: TranslationSchema = {
       "Please verify your email address before performing this action.",
     AUTH_ACTION_TOKEN_INVALID:
       "This link is invalid, has expired, or has already been used.",
+    AUTH_VERIFICATION_COOLDOWN:
+      "Please wait {seconds} seconds before requesting another verification email.",
+    AUTH_VERIFICATION_DAILY_LIMIT_REACHED:
+      "Daily verification email limit ({max}) reached. Please try again tomorrow.",
     CAPTCHA_REQUIRED: "Please complete the security verification challenge.",
     CAPTCHA_VERIFICATION_FAILED:
       "Security verification failed. Please try again.",

@@ -1,6 +1,7 @@
-import { HttpException, HttpStatus } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_ERROR_CODES, USER_SECURITY_ACTIONS } from "@haihire/shared";
+import { AppException } from "../common/app-exception";
 import {
   AuthActionTokenService,
   hashActionToken,
@@ -121,7 +122,7 @@ describe("AuthActionTokenService", () => {
     );
   });
 
-  it("rejects resend cooldown with plain 429 HttpException", async () => {
+  it("rejects resend cooldown with typed 429 AUTH_VERIFICATION_COOLDOWN AppException", async () => {
     const { service, mocks, redis } = createTestDeps();
     mocks.userFindUnique.mockResolvedValue({
       id: "user-1",
@@ -139,8 +140,36 @@ describe("AuthActionTokenService", () => {
       }),
     ).rejects.toSatisfy(
       (err: unknown) =>
-        err instanceof HttpException &&
-        err.getStatus() === HttpStatus.TOO_MANY_REQUESTS,
+        err instanceof AppException &&
+        err.getStatus() === HttpStatus.TOO_MANY_REQUESTS &&
+        err.code === APP_ERROR_CODES.AUTH_VERIFICATION_COOLDOWN &&
+        (err.params as { seconds?: number } | undefined)?.seconds === 60,
+    );
+  });
+
+  it("rejects resend daily cap with typed 429 AUTH_VERIFICATION_DAILY_LIMIT_REACHED AppException", async () => {
+    const { service, mocks, redis } = createTestDeps();
+    mocks.userFindUnique.mockResolvedValue({
+      id: "user-1",
+      email: "alice@example.com",
+      firstName: "Alice",
+      lastName: "Nguyen",
+      emailVerifiedAt: null,
+      preferredLanguage: "en",
+    });
+    (redis.set as ReturnType<typeof vi.fn>).mockResolvedValue("OK");
+    (redis.incr as ReturnType<typeof vi.fn>).mockResolvedValue(6);
+
+    await expect(
+      service.issueAndSendEmailVerification("user-1", {
+        enforceCooldown: true,
+      }),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof AppException &&
+        err.getStatus() === HttpStatus.TOO_MANY_REQUESTS &&
+        err.code === APP_ERROR_CODES.AUTH_VERIFICATION_DAILY_LIMIT_REACHED &&
+        (err.params as { max?: number } | undefined)?.max === 5,
     );
   });
 

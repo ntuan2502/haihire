@@ -190,6 +190,10 @@ export const vi: TranslationSchema = {
       "Vui lòng xác thực địa chỉ email trước khi thực hiện thao tác này.",
     AUTH_ACTION_TOKEN_INVALID:
       "Liên kết này không hợp lệ, đã hết hạn hoặc đã được sử dụng.",
+    AUTH_VERIFICATION_COOLDOWN:
+      "Vui lòng đợi {seconds} giây trước khi yêu cầu gửi lại email xác thực.",
+    AUTH_VERIFICATION_DAILY_LIMIT_REACHED:
+      "Đã đạt giới hạn gửi email xác thực trong ngày ({max} lần). Vui lòng thử lại vào ngày mai.",
     CAPTCHA_REQUIRED: "Vui lòng hoàn thành bước xác minh bảo mật.",
     CAPTCHA_VERIFICATION_FAILED: "Xác minh bảo mật thất bại. Vui lòng thử lại.",
     ORG_MAX_OWNED_LIMIT_REACHED:

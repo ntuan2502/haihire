@@ -137,7 +137,9 @@ export class OrganizationsCoreService {
           : <T>(fn: (tx: PrismaService) => Promise<T>) =>
               runInTransaction(this.prisma, fn);
       org = await executeCreateTx(async (tx) => {
-        await this.abuseGuard?.assertCanCreateOrganization(userId, tx);
+        await this.abuseGuard?.assertCanCreateOrganization(userId, tx, {
+          skipEmailVerificationCheck: true,
+        });
         const createdOrg = await tx.organization.create({
           data: {
             id: organizationId,

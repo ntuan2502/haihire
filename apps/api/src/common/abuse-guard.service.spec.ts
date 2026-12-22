@@ -81,6 +81,20 @@ describe("AbuseGuardService", () => {
       code: APP_ERROR_CODES.ORG_MAX_OWNED_LIMIT_REACHED,
       params: { max: 3 },
     });
+    expect(userFindUnique).toHaveBeenCalledTimes(1);
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips duplicate user email lookup when skipEmailVerificationCheck is true", async () => {
+    const { service, userFindUnique, orgCount, queryRaw } = createService();
+    orgCount.mockResolvedValue(0);
+
+    await expect(
+      service.assertCanCreateOrganization("user-1", undefined, {
+        skipEmailVerificationCheck: true,
+      }),
+    ).resolves.toBeUndefined();
+    expect(userFindUnique).not.toHaveBeenCalled();
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 

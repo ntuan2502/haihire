@@ -19,7 +19,7 @@ HaiHire exposes a REST API plus one Server-Sent Events (SSE) stream from `apps/a
 }
 ```
 
-Every `APP_ERROR_CODES` key (`85` codes in [packages/shared/src/errors.ts](../../packages/shared/src/errors.ts)) maps to localized English and Vietnamese messages via `getApiErrorMessage()` on the frontend.
+Every `APP_ERROR_CODES` key (`87` codes in [packages/shared/src/errors.ts](../../packages/shared/src/errors.ts)) maps to localized English and Vietnamese messages via `getApiErrorMessage()` on the frontend.
 
 ---
 

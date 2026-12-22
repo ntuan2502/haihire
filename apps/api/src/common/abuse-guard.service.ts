@@ -52,8 +52,11 @@ export class AbuseGuardService {
   async assertCanCreateOrganization(
     userId: string,
     tx?: PrismaService,
+    options?: { skipEmailVerificationCheck?: boolean },
   ): Promise<void> {
-    await this.assertUserEmailVerified(userId);
+    if (!options?.skipEmailVerificationCheck) {
+      await this.assertUserEmailVerified(userId);
+    }
 
     const maxOwned = env.MAX_OWNED_ORGS_PER_USER;
     if (maxOwned <= 0) {

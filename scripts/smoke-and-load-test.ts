@@ -36,6 +36,55 @@ interface OrgResponse {
 
 interface LoginResponse {
   accessToken: string;
+  user?: {
+    id?: string;
+    organizationId?: string | null;
+  };
+}
+
+interface PublicAuthConfigResponse {
+  turnstileEnabled?: boolean;
+  emailVerificationRequired?: boolean;
+}
+
+export type SmokeAuthMode =
+  | { mode: "preverified"; email: string; password: string }
+  | { mode: "ephemeral" };
+
+export interface SmokeRunState {
+  token?: string;
+  createdOrg: boolean;
+  createdJobId?: string;
+}
+
+export function buildSmokeRegisterPayload(
+  email: string,
+  password: string,
+): {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  acceptLegalTerms: true;
+} {
+  return {
+    email,
+    password,
+    firstName: "Recruiter",
+    lastName: "Production",
+    acceptLegalTerms: true,
+  };
+}
+
+export function resolveSmokeAuthMode(
+  envObj: Record<string, string | undefined> = process.env,
+): SmokeAuthMode {
+  const email = envObj.SMOKE_TEST_EMAIL?.trim();
+  const password = envObj.SMOKE_TEST_PASSWORD?.trim();
+  if (email && password) {
+    return { mode: "preverified", email, password };
+  }
+  return { mode: "ephemeral" };
 }
 
 interface JobResponse {
@@ -94,7 +143,7 @@ async function assertOkJson<T>(res: Response, stepName: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function runSmokeTest(): Promise<{ token: string }> {
+async function runSmokeTest(state: SmokeRunState): Promise<{ token: string }> {
   console.log(
     "==================================================================",
   );
@@ -106,8 +155,11 @@ async function runSmokeTest(): Promise<{ token: string }> {
   );
 
   const ts = Date.now();
-  const email = `smoke_${ts}@prod.test`;
-  const password = "Password123!";
+  const authMode = resolveSmokeAuthMode();
+  const email =
+    authMode.mode === "preverified" ? authMode.email : `smoke_${ts}@prod.test`;
+  const password =
+    authMode.mode === "preverified" ? authMode.password : "Password123!";
   const orgName = `Smoke Org ${ts}`;
   const orgSlug = `smoke-org-${ts}`;
 
@@ -121,6 +173,20 @@ async function runSmokeTest(): Promise<{ token: string }> {
   console.log(`   /health status: HTTP ${healthRes.status}`, healthData);
   if (healthData.status !== "ok") {
     throw new Error(`Health check degraded: ${JSON.stringify(healthData)}`);
+  }
+
+  let turnstileEnabled = false;
+  try {
+    const configRes = await fetch(`${BASE_URL}/auth/public-config`);
+    if (configRes.ok) {
+      const publicConfig = (await configRes.json()) as PublicAuthConfigResponse;
+      turnstileEnabled = Boolean(publicConfig.turnstileEnabled);
+      console.log(
+        `   /auth/public-config: turnstileEnabled=${turnstileEnabled}, emailVerificationRequired=${Boolean(publicConfig.emailVerificationRequired)}`,
+      );
+    }
+  } catch {
+    console.warn("   /auth/public-config check skipped (best-effort)");
   }
 
   // 2. Metrics check (protected by gateway external block & optional METRICS_TOKEN)
@@ -151,63 +217,91 @@ async function runSmokeTest(): Promise<{ token: string }> {
     }
   }
 
-  // 3. Register user
-  console.log("\n3. Registering recruiter...");
-  const regRes = await fetch(`${BASE_URL}/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email,
-      password,
-      firstName: "Recruiter",
-      lastName: "Production",
-    }),
-  });
-  const regData = await assertOkJson<AuthRegisterResponse>(
-    regRes,
-    "User registration",
-  );
-  const initToken = regData.accessToken;
-  if (!initToken) {
-    throw new Error("User registration did not return accessToken");
-  }
-  console.log(
-    `   Register: HTTP ${regRes.status}, User ID: ${regData.user?.id}`,
-  );
+  let orgId: string | undefined;
+  let token: string;
 
-  // 4. Create Org
-  console.log("\n4. Creating Organization...");
-  const orgRes = await fetch(`${BASE_URL}/organizations`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${initToken}`,
-    },
-    body: JSON.stringify({ name: orgName, slug: orgSlug }),
-  });
-  const orgData = await assertOkJson<OrgResponse>(
-    orgRes,
-    "Create organization",
-  );
-  const orgId = orgData.organization?.id || orgData.id;
-  if (!orgId) {
-    throw new Error("Create organization did not return organization ID");
-  }
-  console.log(`   Org created: HTTP ${orgRes.status}, Org ID: ${orgId}`);
+  if (authMode.mode === "preverified") {
+    console.log(
+      "\n3-5. Pre-verified smoke mode: logging in with SMOKE_TEST_EMAIL...",
+    );
+    const loginRes = await fetch(`${BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const loginData = await assertOkJson<LoginResponse>(loginRes, "Login");
+    token = loginData.accessToken;
+    orgId = loginData.user?.organizationId ?? undefined;
+    if (!token) {
+      throw new Error("Login did not return tenant accessToken");
+    }
+    if (!orgId) {
+      throw new Error(
+        "Pre-verified SMOKE_TEST_EMAIL account must belong to an active organization.",
+      );
+    }
+    state.token = token;
+    state.createdOrg = false;
+    console.log(
+      `   Login: HTTP ${loginRes.status}, Org ID: ${orgId} (existing workspace preserved)`,
+    );
+  } else {
+    // 3. Register user
+    console.log("\n3. Registering recruiter...");
+    const regRes = await fetch(`${BASE_URL}/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildSmokeRegisterPayload(email, password)),
+    });
+    const regData = await assertOkJson<AuthRegisterResponse>(
+      regRes,
+      "User registration",
+    );
+    const initToken = regData.accessToken;
+    if (!initToken) {
+      throw new Error("User registration did not return accessToken");
+    }
+    console.log(
+      `   Register: HTTP ${regRes.status}, User ID: ${regData.user?.id}`,
+    );
 
-  // 5. Login to obtain tenant JWT
-  console.log("\n5. Logging in for tenant JWT...");
-  const loginRes = await fetch(`${BASE_URL}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-  const loginData = await assertOkJson<LoginResponse>(loginRes, "Login");
-  const token = loginData.accessToken;
-  if (!token) {
-    throw new Error("Login did not return tenant accessToken");
+    // 4. Create Org
+    console.log("\n4. Creating Organization...");
+    const orgRes = await fetch(`${BASE_URL}/organizations`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${initToken}`,
+      },
+      body: JSON.stringify({ name: orgName, slug: orgSlug }),
+    });
+    const orgData = await assertOkJson<OrgResponse>(
+      orgRes,
+      "Create organization",
+    );
+    orgId = orgData.organization?.id || orgData.id;
+    if (!orgId) {
+      throw new Error("Create organization did not return organization ID");
+    }
+    state.token = initToken;
+    state.createdOrg = true;
+    console.log(`   Org created: HTTP ${orgRes.status}, Org ID: ${orgId}`);
+
+    // 5. Login to obtain tenant JWT
+    console.log("\n5. Logging in for tenant JWT...");
+    const loginRes = await fetch(`${BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const loginData = await assertOkJson<LoginResponse>(loginRes, "Login");
+    token = loginData.accessToken;
+    if (!token) {
+      throw new Error("Login did not return tenant accessToken");
+    }
+    state.token = token;
+    console.log(`   Login: HTTP ${loginRes.status}, Token received`);
   }
-  console.log(`   Login: HTTP ${loginRes.status}, Token received`);
 
   // 6. Create Job
   console.log("\n6. Creating & Publishing Job...");
@@ -233,14 +327,20 @@ async function runSmokeTest(): Promise<{ token: string }> {
   if (!job.id) {
     throw new Error("Create job did not return job.id");
   }
+  state.createdJobId = job.id;
   console.log(`   Job created: HTTP ${jobRes.status}, Job ID: ${job.id}`);
 
   // 7. Apply to Job
   console.log("\n7. Submitting Candidate Application...");
   const formData = buildSmokeApplyFormData(job.id, ts);
+  const applyHeaders: Record<string, string> =
+    turnstileEnabled || authMode.mode === "preverified"
+      ? { Authorization: `Bearer ${token}` }
+      : {};
 
   const applyRes = await fetch(`${BASE_URL}/applications/apply`, {
     method: "POST",
+    headers: applyHeaders,
     body: formData,
   });
   const app = await assertOkJson<ApplicationResponse>(
@@ -428,19 +528,40 @@ export async function cleanupSmokeOrg(
   }
 }
 
-async function main(): Promise<void> {
-  let token: string | undefined;
+export async function cleanupSmokeJob(
+  token: string | undefined,
+  jobId: string | undefined,
+  baseUrl: string = BASE_URL,
+): Promise<void> {
+  if (!token || !jobId) return;
   try {
-    const smoke = await runSmokeTest();
-    token = smoke.token;
-    const bench = await runLoadTest(token, 500, 50);
+    const res = await fetch(`${baseUrl.replace(/\/$/, "")}/jobs/${jobId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    console.log(`🧹 Cleanup smoke job: HTTP ${res.status}`);
+  } catch (err: unknown) {
+    console.warn("Cleanup smoke job skipped:", err);
+  }
+}
+
+async function main(): Promise<void> {
+  const state: SmokeRunState = { createdOrg: false };
+  try {
+    const smoke = await runSmokeTest(state);
+    state.token = smoke.token;
+    const bench = await runLoadTest(smoke.token, 500, 50);
     if (!bench.passedThreshold) {
       throw new Error(
         `Load test failed threshold: p95=${bench.p95}ms, failCount=${bench.failCount}`,
       );
     }
   } finally {
-    await cleanupSmokeOrg(token);
+    if (state.createdOrg) {
+      await cleanupSmokeOrg(state.token);
+    } else if (state.createdJobId) {
+      await cleanupSmokeJob(state.token, state.createdJobId);
+    }
   }
 }
 

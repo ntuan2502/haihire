@@ -1,5 +1,4 @@
 import {
-  HttpException,
   HttpStatus,
   Inject,
   Injectable,
@@ -24,7 +23,7 @@ import { UserSecurityService } from "./user-security.service";
 import { BCRYPT_SALT_ROUNDS } from "./constants";
 import { env } from "../config/env";
 import { toInstant } from "../common/date.util";
-import { AppBadRequestException } from "../common/app-exception";
+import { AppBadRequestException, AppException } from "../common/app-exception";
 
 export const EMAIL_VERIFY_TTL_HOURS = 24;
 export const EMAIL_VERIFY_TTL_MS = EMAIL_VERIFY_TTL_HOURS * 60 * 60 * 1000;
@@ -80,9 +79,11 @@ export class AuthActionTokenService {
         "NX",
       );
       if (acquired === null) {
-        throw new HttpException(
+        throw new AppException(
+          APP_ERROR_CODES.AUTH_VERIFICATION_COOLDOWN,
           "Please wait before requesting another verification email.",
           HttpStatus.TOO_MANY_REQUESTS,
+          { seconds: ACTION_EMAIL_COOLDOWN_SECONDS },
         );
       }
 
@@ -93,13 +94,15 @@ export class AuthActionTokenService {
         await this.redis.expire(dailyKey, DAILY_COUNTER_TTL_SECONDS);
       }
       if (count > EMAIL_VERIFY_MAX_PER_DAY) {
-        throw new HttpException(
+        throw new AppException(
+          APP_ERROR_CODES.AUTH_VERIFICATION_DAILY_LIMIT_REACHED,
           "Daily verification email limit reached. Please try again tomorrow.",
           HttpStatus.TOO_MANY_REQUESTS,
+          { max: EMAIL_VERIFY_MAX_PER_DAY },
         );
       }
     } catch (err) {
-      if (err instanceof HttpException) throw err;
+      if (err instanceof AppException) throw err;
       this.logger.warn(
         `Redis verification rate limit unavailable: ${err instanceof Error ? err.message : String(err)}`,
       );

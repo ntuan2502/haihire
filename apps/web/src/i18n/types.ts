@@ -150,6 +150,8 @@ export interface TranslationSchema {
     SSE_UNAUTHORIZED: string;
     AUTH_EMAIL_NOT_VERIFIED: string;
     AUTH_ACTION_TOKEN_INVALID: string;
+    AUTH_VERIFICATION_COOLDOWN: string;
+    AUTH_VERIFICATION_DAILY_LIMIT_REACHED: string;
     CAPTCHA_REQUIRED: string;
     CAPTCHA_VERIFICATION_FAILED: string;
     ORG_MAX_OWNED_LIMIT_REACHED: string;

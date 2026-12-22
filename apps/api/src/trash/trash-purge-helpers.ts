@@ -310,7 +310,8 @@ export async function dereferenceS3ObjectsSafely(params: {
         if (
           !safeTenant ||
           !objectName ||
-          !objectName.startsWith(tenantPrefix)
+          !objectName.startsWith(tenantPrefix) ||
+          objectName.startsWith(`${tenantPrefix}logos/`)
         ) {
           continue;
         }

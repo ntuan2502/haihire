@@ -764,6 +764,30 @@ describe("TrashPurgeService", () => {
     expect(deleteFile).not.toHaveBeenCalled();
   });
 
+  it("never queues or deletes the workspace's own logo key referenced in screeningAnswers", async () => {
+    const appRow = applicationTable.store.find(
+      (a) => a.id === "app-trashed-recent",
+    );
+    if (appRow) {
+      appRow.resumeUrl = null;
+      appRow.screeningAnswers = {
+        portfolio: "tenants/org-1/logos/brand.png",
+      };
+    }
+
+    await service.permanentlyDeleteTrashItem(
+      "org-1",
+      "user-owner",
+      "ADMIN",
+      true,
+      "application",
+      "app-trashed-recent",
+    );
+
+    expect(queueAdd).not.toHaveBeenCalled();
+    expect(deleteFile).not.toHaveBeenCalled();
+  });
+
   it("skips purging an organization that was concurrently restored before the delete transaction locked it", async () => {
     const orgRow = orgTable.store.find((o) => o.id === "org-expired");
     if (orgRow) {

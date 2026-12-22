@@ -384,6 +384,23 @@ export class AccountDsarService {
 
         const deletedOrgIds: string[] = [];
         for (const org of softDeletedOwned) {
+          if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+            await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${org.id} FOR UPDATE`;
+          }
+          const lockedOrg = await tx.organization.findFirst({
+            where: { id: org.id },
+            select: { id: true, ownerId: true, deletedAt: true },
+          });
+          if (!lockedOrg || lockedOrg.ownerId !== userId) {
+            continue;
+          }
+          if (!lockedOrg.deletedAt) {
+            throw new AppConflictException(
+              APP_ERROR_CODES.ACCOUNT_DELETE_ACTIVE_ORG_OWNER,
+              "Transfer ownership or delete your active organizations before deleting your account.",
+              { activeOrganizationCount: 1 },
+            );
+          }
           if (typeof tx.emailLog?.deleteMany === "function") {
             await tx.emailLog.deleteMany({ where: { organizationId: org.id } });
           }

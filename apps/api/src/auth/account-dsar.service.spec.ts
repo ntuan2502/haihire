@@ -308,7 +308,25 @@ describe("AccountDsarService", () => {
   });
 
   it("queues the replacement avatarObjectKey written before acquiring the FOR UPDATE user lock", async () => {
-    let swapped = false;
+    const callOrder: string[] = [];
+    let locked = false;
+    (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw = vi
+      .fn()
+      .mockImplementation(async (...args: unknown[]) => {
+        const sqlArg = args[0] as
+          readonly string[] | { strings?: readonly string[] } | undefined;
+        const sqlText = Array.isArray(sqlArg)
+          ? sqlArg.join(" ")
+          : ((
+              sqlArg as { strings?: readonly string[] } | undefined
+            )?.strings?.join(" ") ?? "");
+        if (sqlText.includes('"user"') && sqlText.includes("FOR UPDATE")) {
+          locked = true;
+          callOrder.push("lock:user");
+        }
+        return [];
+      });
+
     vi.spyOn(mockPrisma.user, "findUnique").mockImplementation((async (
       args:
         | {
@@ -317,16 +335,15 @@ describe("AccountDsarService", () => {
           }
         | undefined,
     ) => {
-      if (
-        !swapped &&
-        args?.select?.avatarObjectKey &&
-        !args?.select?.password
-      ) {
-        // Simulate concurrent avatar upload committing before the FOR UPDATE read
-        swapped = true;
-        return {
-          avatarObjectKey: "users/user-1/replacement-avatar.png",
-        };
+      if (args?.select?.avatarObjectKey && !args?.select?.password) {
+        callOrder.push(
+          locked ? "read:avatar:after-lock" : "read:avatar:before-lock",
+        );
+        if (locked) {
+          return {
+            avatarObjectKey: "users/user-1/replacement-avatar.png",
+          };
+        }
       }
       return userTable.store.find((u) => u.id === args?.where?.id) ?? null;
     }) as never);
@@ -337,6 +354,7 @@ describe("AccountDsarService", () => {
     });
 
     expect(res).toEqual({ success: true, purgedOrganizationsCount: 0 });
+    expect(callOrder).toEqual(["lock:user", "read:avatar:after-lock"]);
     expect(queueAdd).toHaveBeenCalledWith(
       "cleanup",
       expect.objectContaining({
@@ -345,5 +363,48 @@ describe("AccountDsarService", () => {
       }),
       expect.any(Object),
     );
+  });
+
+  it("skips deleting a soft-deleted org if ownership transferred concurrently before the FOR UPDATE recheck", async () => {
+    const now = new Date();
+    orgTable.store.push({
+      id: "org-transferred",
+      name: "Transferred Org",
+      slug: "transferred-org",
+      ownerId: "user-1",
+      deletedAt: now,
+    });
+    const queryRawMock = vi
+      .fn()
+      .mockImplementation(async (...args: unknown[]) => {
+        const sqlArg = args[0] as
+          readonly string[] | { strings?: readonly string[] } | undefined;
+        const sqlText = Array.isArray(sqlArg)
+          ? sqlArg.join(" ")
+          : ((
+              sqlArg as { strings?: readonly string[] } | undefined
+            )?.strings?.join(" ") ?? "");
+        if (
+          sqlText.includes('"organization"') &&
+          sqlText.includes("FOR UPDATE")
+        ) {
+          // Simulate transferOwnership committing right before delete acquires org row lock
+          const orgRow = orgTable.store.find((o) => o.id === "org-transferred");
+          if (orgRow) orgRow.ownerId = "user-2";
+        }
+        return [];
+      });
+    (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw = queryRawMock;
+
+    const res = await service.deleteMyAccount("user-1", {
+      password: passwordPlain,
+      purgeSoftDeletedOrganizations: true,
+    });
+
+    expect(res).toEqual({ success: true, purgedOrganizationsCount: 0 });
+    expect(
+      orgTable.store.find((o) => o.id === "org-transferred"),
+    ).toBeDefined();
+    expect(deleteTenantPrefix).not.toHaveBeenCalled();
   });
 });

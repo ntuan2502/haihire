@@ -16,7 +16,7 @@ import {
  */
 export function ErrorTrackingProvider() {
   const { user } = useAuth();
-  const { data: publicConfig, isFetched } = usePublicAuthConfig();
+  const { data: publicConfig, isSuccess } = usePublicAuthConfig();
 
   const fallbackDsn = process.env.NEXT_PUBLIC_SENTRY_DSN ?? null;
   const dsn = publicConfig?.sentryDsn ?? fallbackDsn;
@@ -35,10 +35,10 @@ export function ErrorTrackingProvider() {
       });
       return;
     }
-    if (isFetched && !fallbackDsn) {
+    if (isSuccess && !fallbackDsn) {
       markWebSentryDisabled();
     }
-  }, [dsn, environment, fallbackDsn, isFetched, release, tracesSampleRate]);
+  }, [dsn, environment, fallbackDsn, isSuccess, release, tracesSampleRate]);
 
   useEffect(() => {
     setWebSentryUser(

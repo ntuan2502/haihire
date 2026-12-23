@@ -265,11 +265,11 @@ export function captureWebException(
   if (typeof window === "undefined") {
     return;
   }
-  if (sentryModule && initializedDsn) {
-    sendException(sentryModule, error, context);
+  if (runtimeState === "disabled") {
     return;
   }
-  if (runtimeState === "disabled") {
+  if (sentryModule && initializedDsn) {
+    sendException(sentryModule, error, context);
     return;
   }
 

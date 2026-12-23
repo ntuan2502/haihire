@@ -146,4 +146,23 @@ describe("web sentry-client", () => {
     );
     expect(mockBrowserSentry.captureException).toHaveBeenCalledWith(crash);
   });
+
+  it("suppresses captures on an initialized client when explicitly disabled and re-enables on re-init", async () => {
+    await initWebSentry({
+      dsn: "https://public@sentry.example.com/1",
+      environment: "production",
+    });
+    markWebSentryDisabled();
+
+    captureWebException(new Error("suppressed while disabled"));
+    expect(mockBrowserSentry.captureException).not.toHaveBeenCalled();
+
+    await initWebSentry({
+      dsn: "https://public@sentry.example.com/1",
+      environment: "production",
+    });
+    const activeErr = new Error("sent after re-enable");
+    captureWebException(activeErr);
+    expect(mockBrowserSentry.captureException).toHaveBeenCalledWith(activeErr);
+  });
 });

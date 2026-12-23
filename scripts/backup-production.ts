@@ -82,7 +82,9 @@ export function resolveConfig(
     loadEnvFileIfExists(resolvedEnvPath, targetEnv);
     const baseName = path.basename(resolvedEnvPath).toLowerCase();
     isStaging = baseName.includes("staging");
-    isProd = !isStaging && (isProd || baseName.includes("production"));
+    isProd =
+      !isStaging &&
+      (targetEnv.NODE_ENV === "production" || baseName.includes("production"));
   } else {
     const prodEnvPath = path.resolve(cwd, ".env.production");
     const devEnvPath = path.resolve(cwd, ".env");

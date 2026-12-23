@@ -236,11 +236,15 @@ describe("backup-offsite", () => {
               NextContinuationToken: "page-2",
               Contents: [
                 {
-                  Key: "haihire-backups/old/haihire-db-prod.dump.enc",
+                  Key: "haihire-backups/2026-11-01T02-30-00-000Z/haihire-db-prod.dump.enc",
                   LastModified: oldDate,
                 },
                 {
-                  Key: "haihire-backups/old/unrelated-note.txt",
+                  Key: "haihire-backups/2026-11-01T02-30-00-000Z/unrelated-note.txt",
+                  LastModified: oldDate,
+                },
+                {
+                  Key: "haihire-backups/staging/2026-11-01T02-30-00-000Z/haihire-db-staging.dump",
                   LastModified: oldDate,
                 },
               ],
@@ -250,11 +254,11 @@ describe("backup-offsite", () => {
             IsTruncated: false,
             Contents: [
               {
-                Key: "haihire-backups/old/manifest.json",
+                Key: "haihire-backups/2026-11-01T02-30-00-000Z/manifest.json",
                 LastModified: oldDate,
               },
               {
-                Key: "haihire-backups/new/haihire-minio-new.tar.gz.enc",
+                Key: "haihire-backups/2026-12-17T02-30-00-000Z/haihire-minio-new.tar.gz.enc",
                 LastModified: recentDate,
               },
             ],
@@ -280,8 +284,8 @@ describe("backup-offsite", () => {
     const res = await pruneOffsiteBackups(cfg, mockClient, nowMs);
     expect(res.deletedCount).toBe(2);
     expect(deletedKeys).toEqual([
-      "haihire-backups/old/haihire-db-prod.dump.enc",
-      "haihire-backups/old/manifest.json",
+      "haihire-backups/2026-11-01T02-30-00-000Z/haihire-db-prod.dump.enc",
+      "haihire-backups/2026-11-01T02-30-00-000Z/manifest.json",
     ]);
   });
 
@@ -296,7 +300,7 @@ describe("backup-offsite", () => {
             IsTruncated: false,
             Contents: [
               {
-                Key: "haihire-backups/old/haihire-db-prod.dump",
+                Key: "haihire-backups/2026-11-01T02-30-00-000Z/haihire-db-prod.dump",
                 LastModified: oldDate,
               },
             ],
@@ -306,7 +310,7 @@ describe("backup-offsite", () => {
           return {
             Errors: [
               {
-                Key: "haihire-backups/old/haihire-db-prod.dump",
+                Key: "haihire-backups/2026-11-01T02-30-00-000Z/haihire-db-prod.dump",
                 Code: "AccessDenied",
                 Message: "Forbidden",
               },

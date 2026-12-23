@@ -54,13 +54,18 @@ Never overwrite live production databases without first stopping API write traff
 When `BACKUP_S3_BUCKET` is set, [scripts/backup-production.ts](../../scripts/backup-production.ts) uploads the PostgreSQL custom archive (`.dump`), the Silo/MinIO archive (`.tar.gz`), and a zero-PII SHA-256 `manifest.json` (skipping the redundant plain `.sql` file) to `<BACKUP_S3_PREFIX>/<timestamp>/` via [scripts/lib/backup-offsite.ts](../../scripts/lib/backup-offsite.ts):
 
 - Works with Cloudflare R2, AWS S3, Backblaze B2, and MinIO (`BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_S3_PREFIX`, `BACKUP_S3_FORCE_PATH_STYLE`).
-- **Environment isolation:** Always assign a distinct `BACKUP_S3_PREFIX` per environment (e.g., `haihire-backups-prod` vs `haihire-backups-staging`) so retention pruning in one environment can never delete another environment's archives. To target staging explicitly, run `BACKUP_ENV_FILE=.env.staging pnpm db:backup`.
+- **Environment isolation:** Always assign non-overlapping `BACKUP_S3_PREFIX` values per environment (e.g., `haihire-backups-prod` vs `haihire-backups-staging`) so retention pruning is strictly scoped to `<prefix>/<timestamp>/<artifact>` and never touches sibling or nested prefixes. Because shell-exported `POSTGRES_*`, `MINIO_*`, and `BACKUP_*` variables take precedence over `BACKUP_ENV_FILE`, clear conflicting variables when targeting staging:
+
+```bash
+env -i PATH="$PATH" HOME="$HOME" BACKUP_ENV_FILE=.env.staging pnpm db:backup
+```
+
 - **TLS & multipart safety:** `BACKUP_S3_ENDPOINT` requires `https://` by default (plain `http://` is rejected unless `BACKUP_S3_ALLOW_INSECURE_HTTP=true` **and** `BACKUP_ENCRYPTION_KEY` are both set for local/private testing). Archives larger than `64 MiB` automatically switch to streaming multipart upload (`16 MiB` parts) with best-effort abort on failure.
 - **Retention independence:** Uses `BACKUP_S3_RETENTION_DAYS` (default `30`) independently from local `BACKUP_RETENTION_DAYS` (`7`). Local retention pruning always executes right after local verification, even if the off-site upload or remote prune fails.
 - **Fail-closed alerting prerequisite:** Off-site upload or prune errors cause the script to exit `1` and push `haihire_backup_success 0` + `haihire_backup_offsite_success 0` to Pushgateway (triggering `HaiHireBackupOffsiteFailed`). Enable `PUSHGATEWAY_URL=http://127.0.0.1:9091` (adjusting port for `PUSHGATEWAY_PORT`) in `.env.production` so host backup runs report metrics, then verify with:
 
 ```bash
-curl -fsS http://127.0.0.1:9091/metrics | grep haihire_backup_offsite_success
+curl -fsS "http://127.0.0.1:${PUSHGATEWAY_PORT:-9091}/metrics" | grep haihire_backup_offsite_success
 ```
 
 ### Optional Client-Side AES-256-GCM Encryption

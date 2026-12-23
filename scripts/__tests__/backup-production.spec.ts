@@ -171,6 +171,17 @@ describe("backup-production env resolution", () => {
       resolveConfig(dir, { BACKUP_ENV_FILE: ".env.missing" }),
     ).toThrow(/not found/);
   });
+
+  it("reads NODE_ENV from BACKUP_ENV_FILE when selecting production defaults", () => {
+    const dir = makeTempDir();
+    writeFileSync(join(dir, "custom.env"), "NODE_ENV=production\n");
+
+    const cfg = resolveConfig(dir, { BACKUP_ENV_FILE: "custom.env" });
+    expect(cfg.dbUser).toBe("haihire_prod");
+    expect(cfg.dbName).toBe("haihire_production");
+    expect(cfg.postgresContainer).toBe("haihire-prod-postgres");
+    expect(cfg.minioContainer).toBe("haihire-prod-minio");
+  });
 });
 
 describe("archiveContainerDirectoryToTarGz", () => {

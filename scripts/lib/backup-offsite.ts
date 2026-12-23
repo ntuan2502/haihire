@@ -198,8 +198,13 @@ export function createOffsiteS3Client(config: OffsiteBackupConfig): S3Client {
 }
 
 function isHaiHireOffsiteBackupArtifact(key: string, prefix: string): boolean {
-  if (!key.startsWith(`${prefix}/`)) return false;
-  const baseName = key.slice(key.lastIndexOf("/") + 1);
+  const expectedPrefix = `${prefix}/`;
+  if (!key.startsWith(expectedPrefix)) return false;
+  const remainder = key.slice(expectedPrefix.length);
+  const parts = remainder.split("/");
+  if (parts.length !== 2) return false;
+  const [runDir, baseName] = parts;
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(runDir)) return false;
   if (baseName === "manifest.json") return true;
   if (
     baseName.startsWith("haihire-db-") &&

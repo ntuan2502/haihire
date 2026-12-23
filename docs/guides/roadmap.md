@@ -15,13 +15,13 @@ Post-restructure roadmap tracking operational excellence, legal compliance, prod
 
 ## 2. Near-Term Engineering Focus
 
-| Area                              | Planned Deliverable                                                                                                                    | Operational Goal                                                                                      |
-| :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| **Database Schema Lifecycle**     | Maintain sequential SQL/Prisma migration workflow with mandatory `FORCE ROW LEVEL SECURITY` grants/policies                            | Zero-downtime schema rollouts in staging/prod                                                         |
-| **Orphan Cleanup Scheduling**     | Provision dedicated containerized cron/worker runner invoking [scripts/cleanup-orphan-minio.ts](../../scripts/cleanup-orphan-minio.ts) | Automated daily MinIO grace-period sweeps + Pushgateway heartbeat (`HaiHireOrphanCleanupCronMissing`) |
-| **30-Day Trash & Legal Purge**    | Scheduled BullMQ permanent purge worker & OWNER/ADMIN manual Trash erasure _(Implemented)_                                             | Satisfy both operational storage hygiene and mandatory post-rejection data deletion rules             |
-| **UI Visual Rhythm & FHD Polish** | Unify spacing, table alignment, and laptop 125% scaling height ergonomics across `apps/web` dashboard routes                           | Consistent visual hierarchy from `375px` mobile to `1920x1080` desktop                                |
-| **Container Release Automation**  | Tagged `vX.Y.Z` builds via `.github/workflows/cd-release.yml` with Trivy SARIF archiving and live smoke drills                         | Repeatable zero-regression production releases                                                        |
+| Area                              | Planned Deliverable                                                                                                                                                                                | Operational Goal                                                                                      |
+| :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| **Database Schema Lifecycle**     | Maintain sequential SQL/Prisma migration workflow with mandatory `FORCE ROW LEVEL SECURITY` grants/policies                                                                                        | Zero-downtime schema rollouts in staging/prod                                                         |
+| **Orphan Cleanup Scheduling**     | BullMQ `daily-minio-orphan-sweep` (`0 4 * * *`) registered inside `OrphanCleanupProcessor` + CLI runner ([scripts/cleanup-orphan-minio.ts](../../scripts/cleanup-orphan-minio.ts)) _(Implemented)_ | Automated daily MinIO grace-period sweeps + Pushgateway heartbeat (`HaiHireOrphanCleanupCronMissing`) |
+| **30-Day Trash & Legal Purge**    | Scheduled BullMQ permanent purge worker & OWNER/ADMIN manual Trash erasure _(Implemented)_                                                                                                         | Satisfy both operational storage hygiene and mandatory post-rejection data deletion rules             |
+| **UI Visual Rhythm & FHD Polish** | Unify spacing, table alignment, and laptop 125% scaling height ergonomics across `apps/web` dashboard routes                                                                                       | Consistent visual hierarchy from `375px` mobile to `1920x1080` desktop                                |
+| **Container Release Automation**  | Tagged `vX.Y.Z` builds via `.github/workflows/cd-release.yml` with Trivy SARIF archiving and live smoke drills                                                                                     | Repeatable zero-regression production releases                                                        |
 
 ---
 
@@ -68,6 +68,6 @@ Post-restructure roadmap tracking operational excellence, legal compliance, prod
 
 ### 3.5 Operational Excellence & Scale
 
-- **Centralized Error Tracking & Distributed Tracing:** Integrate centralized frontend/backend error capture (Sentry / GlitchTip) and OpenTelemetry tracing correlated via `x-request-id`.
-- **Scheduled Staging Restore Drills:** Automated monthly restore drills verifying [Backup & Restore Runbook](../runbooks/backup-and-restore.md) and [scripts/backup-production.ts](../../scripts/backup-production.ts) recovery guarantees.
+- **Centralized Error Tracking & Distributed Tracing:** Conditional zero-PII Sentry / GlitchTip error capture integrated in `apps/api` and `apps/web` (`SENTRY_DSN` / `SENTRY_WEB_DSN`, correlated via `request_id` and `organization_id`) _(Implemented)_; OpenTelemetry distributed tracing remains optional for future scale.
+- **Automated Off-site Encrypted Backups & Restore Drills:** S3-compatible off-site uploads (R2/S3/B2) with optional streaming AES-256-GCM encryption (`BACKUP_ENCRYPTION_KEY`), `systemd` timer templates (`02:30` daily), and Pushgateway failure alerts _(Implemented)_; automated monthly staging restore drills remain planned.
 - **Streaming CSV / Structured Analytics Exports:** Async tenant-scoped BullMQ export jobs generating signed, expiring download links for large datasets.

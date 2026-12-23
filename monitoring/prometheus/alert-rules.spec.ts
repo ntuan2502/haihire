@@ -38,7 +38,7 @@ describe("Prometheus Alert Rules Specification", () => {
     expect(parsed).toBeDefined();
     expect(parsed.groups).toBeInstanceOf(Array);
     expect(parsed.groups.length).toBeGreaterThan(0);
-    expect(allRules.length).toBe(20);
+    expect(allRules.length).toBe(22);
   });
 
   it("Case 2: Every rule has all mandatory top-level fields (alert, expr, for, labels, annotations)", () => {
@@ -240,5 +240,27 @@ describe("Prometheus Alert Rules Specification", () => {
     );
     expect(backupMissing?.for).toBe("10m");
     expect(backupMissing?.labels.severity).toBe("critical");
+  });
+
+  it("Case 13: permanent-purge DLQ and off-site backup failure alerts match specified contract", () => {
+    const ruleMap = new Map(allRules.map((r) => [r.alert, r]));
+
+    const purgeDlq = ruleMap.get("HaiHirePermanentPurgeDlqNotEmpty");
+    expect(purgeDlq).toBeDefined();
+    expect(purgeDlq?.expr.trim()).toBe(
+      'bullmq_queue_depth{queue="permanent-purge-dlq",state="waiting"} > 0',
+    );
+    expect(purgeDlq?.for).toBe("5m");
+    expect(purgeDlq?.labels.severity).toBe("critical");
+    expect(purgeDlq?.labels.team).toBe("sre");
+
+    const offsiteFailed = ruleMap.get("HaiHireBackupOffsiteFailed");
+    expect(offsiteFailed).toBeDefined();
+    expect(offsiteFailed?.expr.trim()).toBe(
+      "haihire_backup_offsite_success == 0",
+    );
+    expect(offsiteFailed?.for).toBe("5m");
+    expect(offsiteFailed?.labels.severity).toBe("critical");
+    expect(offsiteFailed?.labels.team).toBe("sre");
   });
 });

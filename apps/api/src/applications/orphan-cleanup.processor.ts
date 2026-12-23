@@ -64,7 +64,7 @@ export class OrphanCleanupProcessor extends WorkerHost implements OnModuleInit {
     try {
       await this.orphanQueue.upsertJobScheduler(
         "daily-minio-orphan-sweep",
-        { pattern: "0 4 * * *" },
+        { pattern: "0 4 * * *", tz: "UTC" },
         {
           name: SCHEDULED_ORPHAN_SWEEP_JOB,
           data: {

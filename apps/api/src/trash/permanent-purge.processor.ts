@@ -58,7 +58,7 @@ export class PermanentPurgeProcessor
     try {
       await this.purgeQueue.upsertJobScheduler(
         "daily-permanent-purge-sweep",
-        { pattern: "30 3 * * *" },
+        { pattern: "30 3 * * *", tz: "UTC" },
         {
           name: PERMANENT_PURGE_SWEEP_JOB,
           data: { trigger: "scheduled" },

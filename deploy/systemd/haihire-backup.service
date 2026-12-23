@@ -1,0 +1,17 @@
+[Unit]
+Description=HaiHire Production PostgreSQL & Silo/MinIO Backup
+Documentation=https://github.com/ntuan2502/haihire/blob/dev/docs/runbooks/backup-and-restore.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Adjust WorkingDirectory, User, and PATH to match your VPS deployment layout.
+WorkingDirectory=/opt/haihire
+Environment="NODE_ENV=production"
+Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+ExecStart=/usr/bin/env pnpm db:backup
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=haihire-backup
+TimeoutStartSec=3600

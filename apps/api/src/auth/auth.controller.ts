@@ -96,6 +96,10 @@ export class AuthController {
       turnstileEnabled: Boolean(this.captchaService?.isEnabled()),
       turnstileSiteKey: this.captchaService?.getSiteKey() ?? null,
       emailVerificationRequired: env.REQUIRE_EMAIL_VERIFICATION,
+      sentryDsn: env.SENTRY_WEB_DSN ?? null,
+      sentryEnvironment: env.SENTRY_ENVIRONMENT ?? env.NODE_ENV,
+      sentryRelease: env.SENTRY_RELEASE ?? null,
+      sentryTracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE,
     };
   }
 

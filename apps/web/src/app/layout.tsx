@@ -7,6 +7,7 @@ import {
   QueryProvider,
   LocalizationProvider,
   ToastProvider,
+  ErrorTrackingProvider,
 } from "@/components/providers";
 import { AuthProvider } from "@/context/auth-context";
 import { SkipToContent } from "@/components/layout";
@@ -275,6 +276,7 @@ export default async function RootLayout({
                 initialPermissions={initialPermissions}
                 initialHasSessionHint={initialHasSessionHint}
               >
+                <ErrorTrackingProvider />
                 <LocalizationProvider>{children}</LocalizationProvider>
               </AuthProvider>
               <ToastProvider />

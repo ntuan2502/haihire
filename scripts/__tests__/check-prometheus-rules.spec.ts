@@ -69,10 +69,10 @@ groups:
     ).toBe(true);
   });
 
-  it("passes on live monitoring/prometheus/alert-rules.yml with all 20 alert rules", () => {
+  it("passes on live monitoring/prometheus/alert-rules.yml with all 22 alert rules", () => {
     const result = runPrometheusRulesAudit();
     expect(result.passed).toBe(true);
-    expect(result.totalRules).toBe(20);
+    expect(result.totalRules).toBe(22);
     expect(result.errors).toEqual([]);
   });
 

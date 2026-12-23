@@ -47,6 +47,7 @@ vi.mock("@/components/providers", () => ({
   QueryProvider: ({ children }: { children: ReactNode }) => children,
   LocalizationProvider: ({ children }: { children: ReactNode }) => children,
   ToastProvider: () => null,
+  ErrorTrackingProvider: () => null,
 }));
 
 vi.mock("@/context/auth-context", () => ({

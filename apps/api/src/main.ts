@@ -8,9 +8,15 @@ import { CorrelationLogger } from "./common/logger/correlation-logger.service";
 import { sanitizeLogPath } from "./common/logger/sanitize-log-path";
 import { correlationStorage } from "./common/middleware/correlation-id.middleware";
 import { createHttpsRedirectMiddleware } from "./common/https-redirect";
+import {
+  captureApiException,
+  flushApiSentry,
+  initApiSentry,
+} from "./common/sentry/sentry";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 async function bootstrap() {
+  initApiSentry();
   const app = await NestFactory.create(AppModule, {
     logger: new CorrelationLogger(),
   });
@@ -202,10 +208,13 @@ async function bootstrap() {
 
     try {
       await app.close();
+      await flushApiSentry(2000);
       clearTimeout(forceExitTimer);
       console.log("[Lifecycle] HaiHire backend shutdown completed cleanly.");
       process.exit(0);
     } catch (err: unknown) {
+      captureApiException(err, { tags: { lifecycle: "shutdown" } });
+      await flushApiSentry(2000);
       clearTimeout(forceExitTimer);
       const msg = err instanceof Error ? err.message : String(err);
       console.error("[Lifecycle] Error during shutdown:", msg);
@@ -213,14 +222,37 @@ async function bootstrap() {
     }
   };
 
+  let isExitingFatal = false;
+  const handleFatalError = (
+    lifecycle: "unhandledRejection" | "uncaughtException",
+    error: unknown,
+  ) => {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error(`[Lifecycle] ${lifecycle}:`, msg);
+    captureApiException(error, { tags: { lifecycle } });
+    if (isExitingFatal) {
+      return;
+    }
+    isExitingFatal = true;
+    void flushApiSentry(2000).finally(() => process.exit(1));
+  };
+
   process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
   process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+  process.on("unhandledRejection", (reason: unknown) => {
+    handleFatalError("unhandledRejection", reason);
+  });
+  process.on("uncaughtException", (err: Error) => {
+    handleFatalError("uncaughtException", err);
+  });
 
   await app.listen(env.PORT, "0.0.0.0");
   console.log(`HaiHire Backend running at http://0.0.0.0:${env.PORT}`);
 }
 
-bootstrap().catch((error) => {
+bootstrap().catch(async (error) => {
   console.error("Failed to start server", error);
+  captureApiException(error, { tags: { lifecycle: "bootstrap" } });
+  await flushApiSentry(2000);
   process.exit(1);
 });

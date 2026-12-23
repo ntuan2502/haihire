@@ -9,6 +9,7 @@ import type {
 import { WebhookProviderFactory } from "./webhook-provider.factory";
 import { PrismaService } from "../../prisma/prisma.service";
 import { EncryptionService } from "../encryption.service";
+import { captureApiException } from "../sentry/sentry";
 
 export interface DlqAlertPayload {
   queue: string;
@@ -56,6 +57,14 @@ export class WebhookNotifierService {
     payload: DlqAlertPayload,
     organizationId?: string,
   ): Promise<void> {
+    captureApiException(new Error(payload.errorMessage), {
+      organizationId,
+      queue: payload.queue,
+      jobName: payload.jobName,
+      tags: { dlq_reason: payload.reason },
+      extra: { attemptsMade: payload.attemptsMade },
+    });
+
     const eventId = randomUUID();
     const message = this.buildDlqMessage(payload, eventId);
 

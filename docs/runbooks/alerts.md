@@ -15,7 +15,7 @@ curl -fsS http://127.0.0.1:3001/health
 
 ---
 
-## 2. Production Alert Rules Matrix (`20` Rules)
+## 2. Production Alert Rules Matrix (`22` Rules)
 
 | Alert Rule                          | Expression Trigger                                | `for` |  Severity  | Linked SOP                                                                            |
 | :---------------------------------- | :------------------------------------------------ | :---: | :--------: | :------------------------------------------------------------------------------------ |
@@ -39,10 +39,22 @@ curl -fsS http://127.0.0.1:3001/health
 | `HaiHireDbPoolSaturation`           | `haihire_db_pool_active_connections >= 18`        | `2m`  | `warning`  | Inspect slow queries, pool locks, and long transactions                               |
 | `HaiHireAiScoringQueueBacklog`      | `ai-scoring-queue` waiting > `100`                | `5m`  | `warning`  | Check LLM provider latency, rate limits, and gateway circuit breaker state            |
 | `HaiHireBackupMissing`              | `time() - last_backup > 93600` (`>26h`)           | `10m` | `critical` | [Backup & Restore](backup-and-restore.md)                                             |
+| `HaiHirePermanentPurgeDlqNotEmpty`  | `permanent-purge-dlq` waiting > `0`               | `5m`  | `critical` | [DLQ Recovery](dlq-recovery.md) (Law `91/2025/QH15` purge failures)                   |
+| `HaiHireBackupOffsiteFailed`        | `haihire_backup_offsite_success == 0`             | `5m`  | `critical` | [Backup & Restore](backup-and-restore.md) (off-site S3 upload/prune failure)          |
 
 ---
 
-## 3. Initial Triage Flow
+## 3. Centralized Error Tracking (Sentry / GlitchTip)
+
+Both `apps/api` and `apps/web` support Sentry Cloud and self-hosted GlitchTip conditionally via DSN env variables (disabled with zero overhead when unset):
+
+- Backend (`apps/api`): `SENTRY_DSN` captures HTTP `5xx` responses in `GlobalExceptionFilter`, process `unhandledRejection` / `uncaughtException`, and terminal BullMQ DLQ events (`WebhookNotifierService.notifyDlq` and `OutboxRelayProcessor`).
+- Frontend (`apps/web`): `SENTRY_WEB_DSN` is served at runtime via `GET /auth/public-config` (keeping GHCR Docker images environment-agnostic) and read in `apps/web/src/instrumentation.ts` for SSR `onRequestError` tracking. `NEXT_PUBLIC_SENTRY_DSN` acts only as a local dev fallback.
+- Zero-PII enforcement: `ZERO_PII_DATA_COLLECTION` disables automatic collection of user info, cookies, headers, bodies, query params, DB query data, queue payloads, GenAI/MCP payloads, and local variables; tracing defaults to `SENTRY_TRACES_SAMPLE_RATE=0`; and shared scrubbing in `packages/shared/src/sentry.ts` strips cookies, authorization headers, request bodies, user emails/IPs, and sensitive tokens while preserving opaque `request_id`, `organization_id`, and `user.id` identifiers.
+
+---
+
+## 4. Initial Triage Flow
 
 1. Check `/health` on API to isolate Postgres, Valkey/Redis, or MinIO subsystem failures.
 2. Search container logs by `correlationId` (`CorrelationLogger`) to isolate tenant ID (`organizationId`) and exception code.

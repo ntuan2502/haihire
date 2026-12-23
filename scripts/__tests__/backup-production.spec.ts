@@ -124,6 +124,64 @@ describe("backup-production env resolution", () => {
       /Invalid BACKUP_RETENTION_DAYS/,
     );
   });
+
+  it("resolves off-site backup config when BACKUP_S3_BUCKET is set and rejects missing credentials", () => {
+    const dir = makeTempDir();
+    writeFileSync(
+      join(dir, ".env.production"),
+      [
+        "BACKUP_S3_BUCKET=haihire-offsite",
+        "BACKUP_S3_ENDPOINT=https://acct.r2.cloudflarestorage.com",
+        "BACKUP_S3_ACCESS_KEY_ID=ak",
+        "BACKUP_S3_SECRET_ACCESS_KEY=sk",
+        "BACKUP_S3_RETENTION_DAYS=45",
+      ].join("\n"),
+    );
+
+    const cfg = resolveConfig(dir, {});
+    expect(cfg.offsite?.bucket).toBe("haihire-offsite");
+    expect(cfg.offsite?.retentionDays).toBe(45);
+    expect(cfg.offsite?.region).toBe("auto");
+
+    const badDir = makeTempDir();
+    writeFileSync(join(badDir, ".env.production"), "BACKUP_S3_BUCKET=only\n");
+    expect(() => resolveConfig(badDir, {})).toThrow(/BACKUP_S3_ACCESS_KEY_ID/);
+  });
+
+  it("supports explicit BACKUP_ENV_FILE=.env.staging with staging defaults", () => {
+    const dir = makeTempDir();
+    writeFileSync(
+      join(dir, ".env.staging"),
+      [
+        "BACKUP_S3_BUCKET=haihire-staging-bucket",
+        "BACKUP_S3_ACCESS_KEY_ID=ak",
+        "BACKUP_S3_SECRET_ACCESS_KEY=sk",
+        "BACKUP_S3_PREFIX=haihire-backups-staging",
+      ].join("\n"),
+    );
+
+    const cfg = resolveConfig(dir, { BACKUP_ENV_FILE: ".env.staging" });
+    expect(cfg.dbUser).toBe("haihire_staging");
+    expect(cfg.dbName).toBe("haihire_staging");
+    expect(cfg.postgresContainer).toBe("haihire-staging-postgres");
+    expect(cfg.minioContainer).toBe("haihire-staging-minio");
+    expect(cfg.offsite?.prefix).toBe("haihire-backups-staging");
+
+    expect(() =>
+      resolveConfig(dir, { BACKUP_ENV_FILE: ".env.missing" }),
+    ).toThrow(/not found/);
+  });
+
+  it("reads NODE_ENV from BACKUP_ENV_FILE when selecting production defaults", () => {
+    const dir = makeTempDir();
+    writeFileSync(join(dir, "custom.env"), "NODE_ENV=production\n");
+
+    const cfg = resolveConfig(dir, { BACKUP_ENV_FILE: "custom.env" });
+    expect(cfg.dbUser).toBe("haihire_prod");
+    expect(cfg.dbName).toBe("haihire_production");
+    expect(cfg.postgresContainer).toBe("haihire-prod-postgres");
+    expect(cfg.minioContainer).toBe("haihire-prod-minio");
+  });
 });
 
 describe("archiveContainerDirectoryToTarGz", () => {

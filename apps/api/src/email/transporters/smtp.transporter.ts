@@ -166,6 +166,9 @@ export class SmtpTransporter implements IEmailTransporter {
       const calendarAttachment = payload.attachments?.find(
         (att) => att.method === "REQUEST" || att.method === "CANCEL",
       );
+      const otherAttachments = payload.attachments?.filter(
+        (att) => att !== calendarAttachment,
+      );
       const info = await this.transporter.sendMail({
         from: payload.from,
         to: payload.to,
@@ -181,9 +184,9 @@ export class SmtpTransporter implements IEmailTransporter {
               },
             }
           : {}),
-        ...(payload.attachments?.length
+        ...(otherAttachments?.length
           ? {
-              attachments: payload.attachments.map((att) => ({
+              attachments: otherAttachments.map((att) => ({
                 filename: att.filename,
                 content: att.content,
                 contentType: att.contentType,

@@ -105,7 +105,11 @@ describe("RFC 5545 ICS calendar generator", () => {
     expect(unfoldedCancel).toContain("METHOD:CANCEL\r\n");
     expect(unfoldedCancel).toContain("STATUS:CANCELLED\r\n");
     expect(unfoldedCancel).toContain("SEQUENCE:2\r\n");
-    expect(unfoldedCancel).not.toContain("ATTENDEE;");
+    expect(unfoldedCancel).toContain(
+      'ATTENDEE;CN="Nguyen Van A";ROLE=REQ-PARTICIPANT:mailto:a@example.com\r\n',
+    );
+    expect(unfoldedCancel).not.toContain("RSVP=TRUE");
+    expect(unfoldedCancel).not.toContain("PARTSTAT=NEEDS-ACTION");
   });
 
   it("throws on invalid startAt timestamps", () => {

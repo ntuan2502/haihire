@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolvePublicSiteUrl } from "@/lib/site-url";
-import robots from "./robots";
+import robots, { dynamic as robotsDynamic } from "./robots";
 import sitemap from "./sitemap";
 
 describe("Careers SEO routes (robots.ts & sitemap.ts)", () => {
@@ -33,7 +33,8 @@ describe("Careers SEO routes (robots.ts & sitemap.ts)", () => {
     ).toBe("http://localhost:8080");
   });
 
-  it("generates robots.txt allowing public pages and disallowing private workspace routes", () => {
+  it("generates robots.txt dynamically allowing public pages and disallowing private workspace routes", () => {
+    expect(robotsDynamic).toBe("force-dynamic");
     const result = robots();
     expect(result.sitemap).toBe("https://ats.haihire.vn/sitemap.xml");
     const firstRule = Array.isArray(result.rules)

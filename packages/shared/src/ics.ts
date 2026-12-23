@@ -194,15 +194,20 @@ export function buildInterviewIcs(params: InterviewIcsParams): string {
   }
 
   const attendeeEmail = sanitizeIcsMailto(params.attendeeEmail);
-  if (attendeeEmail && params.method === "REQUEST") {
+  if (attendeeEmail) {
     const attendeeCn = params.attendeeName
       ? sanitizeIcsParamValue(params.attendeeName)
       : "";
-    lines.push(
-      attendeeCn
-        ? `ATTENDEE;CN="${attendeeCn}";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${attendeeEmail}`
-        : `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${attendeeEmail}`,
-    );
+    const cnPart = attendeeCn ? `;CN="${attendeeCn}"` : "";
+    if (params.method === "REQUEST") {
+      lines.push(
+        `ATTENDEE${cnPart};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${attendeeEmail}`,
+      );
+    } else {
+      lines.push(
+        `ATTENDEE${cnPart};ROLE=REQ-PARTICIPANT:mailto:${attendeeEmail}`,
+      );
+    }
   }
 
   lines.push("END:VEVENT", "END:VCALENDAR");

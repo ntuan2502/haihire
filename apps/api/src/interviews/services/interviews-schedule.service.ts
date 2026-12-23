@@ -8,6 +8,7 @@ import {
   AUDIT_RESOURCES,
   INTERVIEW_RESCHEDULED_SUBJECT_PREFIX,
   buildInterviewIcsAttachment,
+  escapeHtml,
   formatCandidateDisplayName,
   formatInterviewFormatLabel,
   formatUserDisplayName,
@@ -1058,7 +1059,7 @@ export class InterviewsScheduleService {
     this.assertInterviewScheduleMutable(existing);
     const orgId =
       existing.application?.candidate?.organizationId || tenantOrgId;
-    await runInTransaction(this.prisma, async (tx) => {
+    const deletedSnapshot = await runInTransaction(this.prisma, async (tx) => {
       const removedRes = await tx.interview.updateMany({
         where: {
           id,
@@ -1078,12 +1079,57 @@ export class InterviewsScheduleService {
           { id },
         );
       }
+      return tx.interview.findFirst({
+        where: {
+          id,
+          ...(orgId ? { organizationId: orgId } : {}),
+        },
+        select: {
+          version: true,
+          scheduledAt: true,
+          round: true,
+          format: true,
+          linkOrLocation: true,
+          locationMapUrl: true,
+          interviewer: true,
+          interviewerId: true,
+        },
+      });
     });
     if (orgId) {
+      const effectiveScheduledAt =
+        deletedSnapshot?.scheduledAt ?? existing.scheduledAt;
       const scheduledIso =
-        (existing.scheduledAt as unknown) instanceof Date
-          ? (existing.scheduledAt as unknown as Date).toISOString()
-          : String(existing.scheduledAt || "");
+        (effectiveScheduledAt as unknown) instanceof Date
+          ? (effectiveScheduledAt as unknown as Date).toISOString()
+          : String(effectiveScheduledAt || "");
+      const effectiveInterview = deletedSnapshot
+        ? {
+            ...existing,
+            ...(deletedSnapshot.round !== undefined
+              ? { round: deletedSnapshot.round }
+              : {}),
+            ...(deletedSnapshot.format !== undefined
+              ? { format: deletedSnapshot.format }
+              : {}),
+            ...(deletedSnapshot.linkOrLocation !== undefined
+              ? { linkOrLocation: deletedSnapshot.linkOrLocation }
+              : {}),
+            ...(deletedSnapshot.locationMapUrl !== undefined
+              ? { locationMapUrl: deletedSnapshot.locationMapUrl }
+              : {}),
+            ...(deletedSnapshot.interviewer !== undefined
+              ? { interviewer: deletedSnapshot.interviewer }
+              : {}),
+            ...(deletedSnapshot.interviewerId !== undefined
+              ? { interviewerId: deletedSnapshot.interviewerId }
+              : {}),
+          }
+        : existing;
+      const cancellationSequence =
+        deletedSnapshot?.version != null
+          ? Math.max(1, deletedSnapshot.version - 1)
+          : Math.max(1, (existing as { version?: number }).version ?? 1);
       const scheduledMs = Date.parse(scheduledIso);
       if (
         existing.application?.candidate?.email &&
@@ -1092,19 +1138,16 @@ export class InterviewsScheduleService {
       ) {
         await this.dispatchInterviewCancellationEmail({
           organizationId: orgId,
-          interview: existing,
+          interview: effectiveInterview,
           scheduledIso,
-          sequence: Math.max(
-            1,
-            (existing as { version?: number }).version ?? 1,
-          ),
+          sequence: cancellationSequence,
         });
       }
       await this.notifications?.publish(
         orgId,
-        existing.interviewerId,
+        effectiveInterview.interviewerId,
         "interviewCancelled",
-        `${id}|${existing.applicationId}|${scheduledIso}|${existing.round ?? ""}`,
+        `${id}|${existing.applicationId}|${scheduledIso}|${effectiveInterview.round ?? ""}`,
       );
 
       this.eventsService?.emit({
@@ -1127,7 +1170,7 @@ export class InterviewsScheduleService {
             applicationId: existing.applicationId,
             type: "NOTE_ADDED",
             title: "Interview Canceled",
-            description: `Interview round ${existing.round ?? 1} was canceled.`,
+            description: `Interview round ${effectiveInterview.round ?? 1} was canceled.`,
             actorId: cancelActor.id,
             actorName: cancelActor.name,
             actorRole: cancelActor.role,
@@ -1135,9 +1178,9 @@ export class InterviewsScheduleService {
               action: "INTERVIEW_CANCELED",
               subType: "INTERVIEW_CANCELED",
               interviewId: existing.id,
-              round: existing.round ?? 1,
+              round: effectiveInterview.round ?? 1,
               scheduledAt: scheduledIso,
-              interviewer: existing.interviewer,
+              interviewer: effectiveInterview.interviewer,
             },
           });
           this.eventsService?.emit({
@@ -1376,15 +1419,18 @@ export class InterviewsScheduleService {
     interviewer: string;
   }) {
     const formatLabel = formatInterviewFormatLabel(params.format);
-    const summaryPrefix = params.method === "CANCEL" ? "[Canceled] " : "";
-    const descriptionLines = [
-      `Position: ${params.jobTitle}`,
-      `Round: ${params.round}`,
-      `Format: ${formatLabel}`,
-      `Interviewer: ${params.interviewer}`,
-      ...(params.location ? [`Location/Link: ${params.location}`] : []),
-      ...(params.locationMapUrl ? [`Map: ${params.locationMapUrl}`] : []),
-    ];
+    const isCancel = params.method === "CANCEL";
+    const summaryPrefix = isCancel ? "[Canceled] " : "";
+    const descriptionLines = isCancel
+      ? [`Position: ${params.jobTitle}`, `Round: ${params.round}`]
+      : [
+          `Position: ${params.jobTitle}`,
+          `Round: ${params.round}`,
+          `Format: ${formatLabel}`,
+          `Interviewer: ${params.interviewer}`,
+          ...(params.location ? [`Location/Link: ${params.location}`] : []),
+          ...(params.locationMapUrl ? [`Map: ${params.locationMapUrl}`] : []),
+        ];
 
     return buildInterviewIcsAttachment({
       interviewId: params.interviewId,
@@ -1393,7 +1439,7 @@ export class InterviewsScheduleService {
       startAt: params.startAt,
       summary: `${summaryPrefix}Interview: ${params.jobTitle} — ${params.orgName}`,
       description: descriptionLines.join("\n"),
-      location: params.location || undefined,
+      location: isCancel ? undefined : params.location || undefined,
       organizerName: params.orgName,
       organizerEmail: params.organizerEmail,
       attendeeName: params.candidateName,
@@ -1477,9 +1523,11 @@ export class InterviewsScheduleService {
       const subject = isVi
         ? `[Đã hủy] Lịch phỏng vấn vị trí ${jobTitle} — ${orgName}`
         : `[Canceled] Interview for ${jobTitle} — ${orgName}`;
+      const safeCandidateName = escapeHtml(candidateName);
+      const safeJobTitle = escapeHtml(jobTitle);
       const body = isVi
-        ? `<p>Chào ${candidateName},</p><p>Buổi phỏng vấn vòng ${params.interview.round ?? 1} cho vị trí <strong>${jobTitle}</strong> vào lúc <strong>${formattedDt.time}</strong> ngày <strong>${formattedDt.date}</strong> đã được hủy.</p><p>Tệp lịch đính kèm (.ics) sẽ tự động cập nhật trên lịch của bạn.</p>`
-        : `<p>Hi ${candidateName},</p><p>Your round ${params.interview.round ?? 1} interview for <strong>${jobTitle}</strong> scheduled for <strong>${formattedDt.date}</strong> at <strong>${formattedDt.time}</strong> has been canceled.</p><p>The attached calendar update (.ics) will remove this event from your calendar.</p>`;
+        ? `<p>Chào ${safeCandidateName},</p><p>Buổi phỏng vấn vòng ${params.interview.round ?? 1} cho vị trí <strong>${safeJobTitle}</strong> vào lúc <strong>${formattedDt.time}</strong> ngày <strong>${formattedDt.date}</strong> đã được hủy.</p><p>Tệp lịch đính kèm (.ics) sẽ tự động cập nhật trên lịch của bạn.</p>`
+        : `<p>Hi ${safeCandidateName},</p><p>Your round ${params.interview.round ?? 1} interview for <strong>${safeJobTitle}</strong> scheduled for <strong>${formattedDt.date}</strong> at <strong>${formattedDt.time}</strong> has been canceled.</p><p>The attached calendar update (.ics) will remove this event from your calendar.</p>`;
 
       await this.emailService.sendEmail(
         {

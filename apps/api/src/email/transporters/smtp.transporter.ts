@@ -163,12 +163,37 @@ export class SmtpTransporter implements IEmailTransporter {
     }
 
     try {
+      const calendarAttachment = payload.attachments?.find(
+        (att) => att.method === "REQUEST" || att.method === "CANCEL",
+      );
+      const otherAttachments = payload.attachments?.filter(
+        (att) => att !== calendarAttachment,
+      );
       const info = await this.transporter.sendMail({
         from: payload.from,
         to: payload.to,
         subject: payload.subject,
         html: payload.html,
         ...(payload.text ? { text: payload.text } : {}),
+        ...(calendarAttachment && calendarAttachment.method
+          ? {
+              icalEvent: {
+                filename: calendarAttachment.filename,
+                method: calendarAttachment.method,
+                content: calendarAttachment.content,
+              },
+            }
+          : {}),
+        ...(otherAttachments?.length
+          ? {
+              attachments: otherAttachments.map((att) => ({
+                filename: att.filename,
+                content: att.content,
+                contentType: att.contentType,
+                contentDisposition: "attachment" as const,
+              })),
+            }
+          : {}),
       });
       this.logger.log(
         `[SMTP EMAIL SENT] Message ID: ${info.messageId} | To: ${payload.to}`,

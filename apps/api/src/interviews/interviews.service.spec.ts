@@ -501,6 +501,15 @@ describe("InterviewsService", () => {
         }),
         "org-1",
         expect.objectContaining({ name: "CTO" }),
+        undefined,
+        expect.objectContaining({
+          attachments: [
+            expect.objectContaining({
+              filename: "interview-invite.ics",
+              method: "REQUEST",
+            }),
+          ],
+        }),
       );
     } finally {
       delete (
@@ -892,6 +901,15 @@ describe("InterviewsService", () => {
         }),
         "org-1",
         expect.objectContaining({ name: "Tech Lead" }),
+        undefined,
+        expect.objectContaining({
+          attachments: [
+            expect.objectContaining({
+              filename: "interview-invite.ics",
+              method: "REQUEST",
+            }),
+          ],
+        }),
       );
 
       mockEmailService.sendEmail.mockClear();
@@ -925,6 +943,15 @@ describe("InterviewsService", () => {
         }),
         "org-1",
         expect.objectContaining({ name: "Tech Lead" }),
+        undefined,
+        expect.objectContaining({
+          attachments: [
+            expect.objectContaining({
+              filename: "interview-invite.ics",
+              method: "REQUEST",
+            }),
+          ],
+        }),
       );
 
       // Switching format away from OFFICE clears any previous locationMapUrl
@@ -1041,6 +1068,15 @@ describe("InterviewsService", () => {
             id: "hr-1",
             name: "HR Lead",
             role: "RECRUITER",
+          }),
+          undefined,
+          expect.objectContaining({
+            attachments: [
+              expect.objectContaining({
+                filename: "interview-invite.ics",
+                method: "REQUEST",
+              }),
+            ],
           }),
         );
       } finally {
@@ -1279,5 +1315,269 @@ describe("InterviewsService", () => {
         ).rejects.toThrow(AppForbiddenException);
       },
     );
+  });
+
+  describe("RFC 5545 .ics calendar attachments", () => {
+    it("attaches METHOD:REQUEST .ics on create without leaking internal notes", async () => {
+      mockEmailService.getTemplateByType.mockResolvedValue({
+        id: "tpl-ics-1",
+        type: "INTERVIEW_INVITATION",
+        name: "Interview Invite",
+        subject: "Interview Invitation",
+        body: "<p>Hello {{candidate.name}}</p>",
+        enabled: true,
+      });
+
+      const created = await service.create(
+        {
+          applicationId: "app-1",
+          scheduledAt: "2027-11-01T03:00:00.000Z",
+          type: "TECHNICAL",
+          format: "MEET",
+          linkOrLocation: "https://meet.google.com/xyz-1234",
+          interviewer: "Jane Recruiter",
+          round: 2,
+          notes: "CONFIDENTIAL INTERNAL SALARY NOTE",
+          sendInvitationEmail: true,
+        },
+        "org-1",
+        "actor-1",
+      );
+
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1);
+      const callArgs = mockEmailService.sendEmail.mock.calls[0];
+      const internalOpts = callArgs[4] as {
+        attachments?: Array<{
+          filename: string;
+          contentType: string;
+          method: string;
+          content: string;
+        }>;
+      };
+      expect(internalOpts?.attachments).toHaveLength(1);
+      const att = internalOpts.attachments![0];
+      expect(att.filename).toBe("interview-invite.ics");
+      expect(att.method).toBe("REQUEST");
+      expect(att.content).toContain(`UID:interview-${created.id}@haihire`);
+      expect(att.content).toContain("SEQUENCE:0");
+      expect(att.content).toContain("STATUS:CONFIRMED");
+      expect(att.content).not.toContain("CONFIDENTIAL INTERNAL SALARY NOTE");
+    });
+
+    it("increments SEQUENCE on reschedule email update", async () => {
+      mockEmailService.getTemplateByType.mockResolvedValue({
+        id: "tpl-ics-2",
+        type: "INTERVIEW_INVITATION",
+        name: "Interview Invite",
+        subject: "Interview Invitation",
+        body: "<p>Updated</p>",
+        enabled: true,
+      });
+
+      mockInterviews[0].scheduledAt = new Date("2027-11-01T03:00:00.000Z");
+      mockInterviews[0].notes = "SECRET NOTE";
+      (mockInterviews[0] as { version?: number }).version = 1;
+
+      await service.update(
+        "intv-1",
+        {
+          scheduledAt: "2027-11-02T04:00:00.000Z",
+          sendInvitationEmail: true,
+        },
+        "org-1",
+        { id: "user-1", name: "HR Lead", role: "RECRUITER" },
+      );
+
+      const callArgs = mockEmailService.sendEmail.mock.calls[0];
+      const att = (
+        callArgs[4] as {
+          attachments: Array<{ method: string; content: string }>;
+        }
+      ).attachments[0];
+      expect(att.method).toBe("REQUEST");
+      expect(att.content).toContain("SEQUENCE:1");
+      expect(att.content).not.toContain("SECRET NOTE");
+    });
+
+    it("sends METHOD:CANCEL .ics when removing an upcoming interview with active flow, and skips when disabled or past", async () => {
+      const resolveFlowMock = vi.fn().mockResolvedValue({
+        id: "tpl-ics-cancel",
+        type: "INTERVIEW_INVITATION",
+        enabled: true,
+      });
+      (
+        mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+      ).resolveFlowTemplate = resolveFlowMock;
+      try {
+        mockInterviews[0].scheduledAt = new Date("2027-12-01T03:00:00.000Z");
+        mockInterviews[0].linkOrLocation =
+          "https://meet.google.com/secret-room-xyz";
+        (mockInterviews[0] as { locationMapUrl?: string }).locationMapUrl =
+          "https://maps.example.com/private-office";
+        mockInterviews[0].interviewer = "Secret Interviewer";
+        (mockInterviews[0] as { version?: number }).version = 2;
+
+        await service.remove("intv-1", "org-1", "actor-1");
+
+        expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1);
+        const callArgs = mockEmailService.sendEmail.mock.calls[0];
+        const att = (
+          callArgs[4] as {
+            attachments: Array<{
+              filename: string;
+              method: string;
+              content: string;
+            }>;
+          }
+        ).attachments[0];
+        const unfolded = att.content.replace(/\r\n /g, "");
+        expect(att.filename).toBe("interview-cancel.ics");
+        expect(att.method).toBe("CANCEL");
+        expect(unfolded).toContain("STATUS:CANCELLED");
+        expect(unfolded).toContain("SEQUENCE:2");
+        expect(unfolded).toContain("ATTENDEE;");
+        expect(unfolded).not.toContain("RSVP=TRUE");
+        expect(unfolded).not.toContain("secret-room-xyz");
+        expect(unfolded).not.toContain("private-office");
+        expect(unfolded).not.toContain("Secret Interviewer");
+
+        // Disabled flow does not send cancellation email
+        mockEmailService.sendEmail.mockClear();
+        resolveFlowMock.mockResolvedValueOnce(null);
+        mockInterviews[0].deletedAt = null;
+        await service.remove("intv-1", "org-1", "actor-1");
+        expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
+
+        // Past interview does not send cancellation email
+        mockEmailService.sendEmail.mockClear();
+        resolveFlowMock.mockResolvedValueOnce({
+          id: "tpl-ics-cancel",
+          type: "INTERVIEW_INVITATION",
+          enabled: true,
+        });
+        mockInterviews[0].deletedAt = null;
+        mockInterviews[0].scheduledAt = new Date("2020-01-01T00:00:00.000Z");
+        await service.remove("intv-1", "org-1", "actor-1");
+        expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
+      } finally {
+        delete (
+          mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+        ).resolveFlowTemplate;
+      }
+    });
+
+    it("uses the locked in-transaction snapshot for cancellation when a concurrent reschedule occurs", async () => {
+      const resolveFlowMock = vi.fn().mockResolvedValue({
+        id: "tpl-ics-cancel",
+        type: "INTERVIEW_INVITATION",
+        enabled: true,
+      });
+      (
+        mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+      ).resolveFlowTemplate = resolveFlowMock;
+      const prismaInterview = (
+        mockPrismaService as {
+          interview: { updateMany: ReturnType<typeof vi.fn> };
+        }
+      ).interview;
+      const origUpdateMany =
+        prismaInterview.updateMany.getMockImplementation() as
+          ((args: unknown) => Promise<{ count: number }>) | undefined;
+      try {
+        mockInterviews[0].scheduledAt = new Date("2027-12-01T03:00:00.000Z");
+        (mockInterviews[0] as { version?: number }).version = 1;
+
+        prismaInterview.updateMany.mockImplementationOnce(async (args) => {
+          // Simulate a reschedule committing right before the delete lock acquires the row
+          mockInterviews[0].scheduledAt = new Date("2027-12-05T08:30:00.000Z");
+          (mockInterviews[0] as { version?: number }).version = 2;
+          return origUpdateMany ? origUpdateMany(args) : { count: 0 };
+        });
+
+        await service.remove("intv-1", "org-1", "actor-1");
+
+        expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1);
+        const att = (
+          mockEmailService.sendEmail.mock.calls[0][4] as {
+            attachments: Array<{ content: string }>;
+          }
+        ).attachments[0];
+        const unfolded = att.content.replace(/\r\n /g, "");
+        expect(unfolded).toContain("DTSTART:20271205T083000Z");
+        expect(unfolded).toContain("SEQUENCE:2");
+      } finally {
+        if (origUpdateMany) {
+          prismaInterview.updateMany.mockImplementation(origUpdateMany);
+        }
+        delete (
+          mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+        ).resolveFlowTemplate;
+      }
+    });
+
+    it("escapes HTML in candidateName and jobTitle in both VI and EN cancellation email bodies while preserving raw subject", async () => {
+      const resolveFlowMock = vi.fn().mockResolvedValue({
+        id: "tpl-ics-cancel",
+        type: "INTERVIEW_INVITATION",
+        enabled: true,
+      });
+      (
+        mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+      ).resolveFlowTemplate = resolveFlowMock;
+      try {
+        mockInterviews[0].scheduledAt = new Date("2027-12-01T03:00:00.000Z");
+        mockCandidates[0].displayName =
+          '<a href="https://evil.example">Confirm</a>';
+        mockJobs[0].title = '<img src=x onerror="alert(1)">';
+        const nestedApp = mockInterviews[0].application as {
+          candidate: MockCandidate;
+          job: MockJob;
+        };
+        nestedApp.candidate.displayName = mockCandidates[0].displayName;
+        nestedApp.job.title = mockJobs[0].title;
+
+        // English branch
+        mockOrgs[0].defaultLanguage = "en";
+        await service.remove("intv-1", "org-1", "actor-1");
+
+        const enDto = mockEmailService.sendEmail.mock.calls[0][0] as {
+          subject: string;
+          body: string;
+        };
+        expect(enDto.subject).toContain('<img src=x onerror="alert(1)">');
+        expect(enDto.body).not.toContain('<a href="https://evil.example">');
+        expect(enDto.body).not.toContain("<img src=x");
+        expect(enDto.body).toContain(
+          "&lt;a href=&quot;https://evil.example&quot;&gt;Confirm&lt;/a&gt;",
+        );
+        expect(enDto.body).toContain(
+          "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;",
+        );
+
+        // Vietnamese branch
+        mockEmailService.sendEmail.mockClear();
+        mockInterviews[0].deletedAt = null;
+        mockOrgs[0].defaultLanguage = "vi";
+        await service.remove("intv-1", "org-1", "actor-1");
+
+        const viDto = mockEmailService.sendEmail.mock.calls[0][0] as {
+          subject: string;
+          body: string;
+        };
+        expect(viDto.subject).toContain('<img src=x onerror="alert(1)">');
+        expect(viDto.body).not.toContain('<a href="https://evil.example">');
+        expect(viDto.body).not.toContain("<img src=x");
+        expect(viDto.body).toContain(
+          "&lt;a href=&quot;https://evil.example&quot;&gt;Confirm&lt;/a&gt;",
+        );
+        expect(viDto.body).toContain(
+          "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;",
+        );
+      } finally {
+        delete (
+          mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+        ).resolveFlowTemplate;
+      }
+    });
   });
 });

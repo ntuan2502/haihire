@@ -22,11 +22,16 @@ import { ActivitiesService } from "../../activities/activities.service";
 import { EmailSettingsService } from "./email-settings.service";
 import { SendEmailDto, SendTestEmailDto } from "../dto/send-email.dto";
 import { EmailTransporterFactory } from "../transporters/transporter.factory";
+import type { EmailAttachment } from "../transporters/transporter.interface";
 import { toInstant } from "../../common/date.util";
 import { env } from "../../config/env";
 import type { GetLogsOptions } from "./email-system.service";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
+
+export interface SendEmailInternalOptions {
+  attachments?: EmailAttachment[];
+}
 
 @Injectable()
 export class EmailDispatchService {
@@ -96,6 +101,7 @@ export class EmailDispatchService {
     organizationId?: string,
     senderUser?: { id?: string; name?: string; email?: string; role?: string },
     userOrgId?: string | null,
+    options?: SendEmailInternalOptions,
   ) {
     const targetOrgId = this.settingsService.resolveOrgId(
       userOrgId,
@@ -103,6 +109,9 @@ export class EmailDispatchService {
       true,
     )!;
     await this.verifyTargetEntities(dto, targetOrgId);
+    const attachments = options?.attachments?.length
+      ? options.attachments
+      : undefined;
     if (this.emailQueue) {
       await this.settingsService.requireDeliverySettings(targetOrgId);
       try {
@@ -110,6 +119,9 @@ export class EmailDispatchService {
         const appKey = dto.applicationId || "general";
         const templateKey = dto.templateId || dto.templateType || "custom";
         const timeBucket = Math.floor(Date.now() / (5 * 60 * 1000));
+        const attachmentKey = attachments
+          ? attachments.map((a) => `${a.filename}:${a.method ?? ""}`).join(",")
+          : null;
         const deterministicJobId = `email-${crypto
           .createHash("sha256")
           .update(
@@ -121,6 +133,7 @@ export class EmailDispatchService {
               dto.subject,
               dto.body,
               dto.variables || null,
+              attachmentKey,
               timeBucket,
             ]),
           )
@@ -128,7 +141,12 @@ export class EmailDispatchService {
 
         const job = await this.emailQueue.add(
           "send-email",
-          { dto, organizationId: targetOrgId, senderUser },
+          {
+            dto,
+            organizationId: targetOrgId,
+            senderUser,
+            ...(attachments ? { attachments } : {}),
+          },
           {
             ...(dto.bypassDedup ? {} : { jobId: deterministicJobId }),
             attempts: 3,
@@ -147,24 +165,26 @@ export class EmailDispatchService {
         };
       } catch (_queueErr) {
         // Fallback gracefully to synchronous delivery if queue dispatch fails
-        return this.executeSendEmail(dto, targetOrgId, senderUser);
+        return this.executeSendEmail(dto, targetOrgId, senderUser, options);
       }
     }
-    return this.executeSendEmail(dto, targetOrgId, senderUser);
+    return this.executeSendEmail(dto, targetOrgId, senderUser, options);
   }
 
   async queueEmail(
     dto: SendEmailDto,
     organizationId: string,
     senderUser?: { id?: string; name?: string; email?: string; role?: string },
+    options?: SendEmailInternalOptions,
   ) {
-    return this.sendEmail(dto, organizationId, senderUser);
+    return this.sendEmail(dto, organizationId, senderUser, undefined, options);
   }
 
   async executeSendEmail(
     dto: SendEmailDto,
     organizationId: string,
     senderUser?: { id?: string; name?: string; email?: string; role?: string },
+    options?: SendEmailInternalOptions,
   ) {
     const runWithRls =
       typeof this.prisma.withTenantRls === "function"
@@ -225,6 +245,9 @@ export class EmailDispatchService {
       subject: renderedSubject,
       html: wrappedHtml,
       ...(plainText ? { text: plainText } : {}),
+      ...(options?.attachments?.length
+        ? { attachments: options.attachments }
+        : {}),
     });
 
     const logScope =

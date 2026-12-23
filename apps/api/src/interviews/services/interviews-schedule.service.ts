@@ -7,6 +7,8 @@ import {
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
   INTERVIEW_RESCHEDULED_SUBJECT_PREFIX,
+  buildInterviewIcsAttachment,
+  escapeHtml,
   formatCandidateDisplayName,
   formatInterviewFormatLabel,
   formatUserDisplayName,
@@ -16,6 +18,7 @@ import {
   isStageEligibleForInterview,
   resolveNameDisplayOrder,
   type CreateInterviewSchema,
+  type IcsMethod,
   type NameDisplayOrder,
   type ResendInterviewInvitationSchema,
   type UpdateInterviewSchema,
@@ -56,6 +59,7 @@ export interface InterviewUpdatePayload {
   round?: number;
   notes?: string | null;
   scorecard?: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput;
+  version?: { increment: number };
   updatedAt?: Date;
 }
 
@@ -586,6 +590,10 @@ export class InterviewsScheduleService {
 
       if (dto.sendInvitationEmail === true && candidate.email) {
         await this.dispatchInterviewScheduleEmail({
+          interviewId: id,
+          scheduledAt: scheduledInstant,
+          round: dto.round || 1,
+          sequence: 0,
           organizationId: orgId,
           orgName: orgSettings?.name || "Company",
           overrideTemplateId: dto.templateId,
@@ -781,6 +789,9 @@ export class InterviewsScheduleService {
       const sc = this.scorecardService.serializeScorecard(mergedScorecard);
       updateData.scorecard = sc ? sc : Prisma.DbNull;
     }
+    if (hasScheduleFields && dto.scorecard === undefined) {
+      updateData.version = { increment: 1 };
+    }
     updateData.updatedAt = toInstant();
 
     const effectiveOrgId =
@@ -880,7 +891,16 @@ export class InterviewsScheduleService {
           updateOrgOrder,
         );
         const updatedJob = updated.application?.job;
+        const nextSequence = Math.max(
+          1,
+          ((updated as { version?: number }).version ??
+            ((existing as { version?: number }).version ?? 1) + 1) - 1,
+        );
         await this.dispatchInterviewScheduleEmail({
+          interviewId: id,
+          scheduledAt: updated.scheduledAt,
+          round: updated.round ?? 1,
+          sequence: nextSequence,
           organizationId: candidate.organizationId,
           orgName: orgSettings?.name || "Company",
           overrideTemplateId: dto.templateId,
@@ -1039,7 +1059,7 @@ export class InterviewsScheduleService {
     this.assertInterviewScheduleMutable(existing);
     const orgId =
       existing.application?.candidate?.organizationId || tenantOrgId;
-    await runInTransaction(this.prisma, async (tx) => {
+    const deletedSnapshot = await runInTransaction(this.prisma, async (tx) => {
       const removedRes = await tx.interview.updateMany({
         where: {
           id,
@@ -1049,6 +1069,7 @@ export class InterviewsScheduleService {
         data: {
           deletedAt: toInstant(),
           deletedById: actorId ?? null,
+          version: { increment: 1 },
         },
       });
       if (removedRes.count !== 1) {
@@ -1058,17 +1079,75 @@ export class InterviewsScheduleService {
           { id },
         );
       }
+      return tx.interview.findFirst({
+        where: {
+          id,
+          ...(orgId ? { organizationId: orgId } : {}),
+        },
+        select: {
+          version: true,
+          scheduledAt: true,
+          round: true,
+          format: true,
+          linkOrLocation: true,
+          locationMapUrl: true,
+          interviewer: true,
+          interviewerId: true,
+        },
+      });
     });
     if (orgId) {
+      const effectiveScheduledAt =
+        deletedSnapshot?.scheduledAt ?? existing.scheduledAt;
       const scheduledIso =
-        (existing.scheduledAt as unknown) instanceof Date
-          ? (existing.scheduledAt as unknown as Date).toISOString()
-          : String(existing.scheduledAt || "");
+        (effectiveScheduledAt as unknown) instanceof Date
+          ? (effectiveScheduledAt as unknown as Date).toISOString()
+          : String(effectiveScheduledAt || "");
+      const effectiveInterview = deletedSnapshot
+        ? {
+            ...existing,
+            ...(deletedSnapshot.round !== undefined
+              ? { round: deletedSnapshot.round }
+              : {}),
+            ...(deletedSnapshot.format !== undefined
+              ? { format: deletedSnapshot.format }
+              : {}),
+            ...(deletedSnapshot.linkOrLocation !== undefined
+              ? { linkOrLocation: deletedSnapshot.linkOrLocation }
+              : {}),
+            ...(deletedSnapshot.locationMapUrl !== undefined
+              ? { locationMapUrl: deletedSnapshot.locationMapUrl }
+              : {}),
+            ...(deletedSnapshot.interviewer !== undefined
+              ? { interviewer: deletedSnapshot.interviewer }
+              : {}),
+            ...(deletedSnapshot.interviewerId !== undefined
+              ? { interviewerId: deletedSnapshot.interviewerId }
+              : {}),
+          }
+        : existing;
+      const cancellationSequence =
+        deletedSnapshot?.version != null
+          ? Math.max(1, deletedSnapshot.version - 1)
+          : Math.max(1, (existing as { version?: number }).version ?? 1);
+      const scheduledMs = Date.parse(scheduledIso);
+      if (
+        existing.application?.candidate?.email &&
+        !Number.isNaN(scheduledMs) &&
+        scheduledMs > Date.now()
+      ) {
+        await this.dispatchInterviewCancellationEmail({
+          organizationId: orgId,
+          interview: effectiveInterview,
+          scheduledIso,
+          sequence: cancellationSequence,
+        });
+      }
       await this.notifications?.publish(
         orgId,
-        existing.interviewerId,
+        effectiveInterview.interviewerId,
         "interviewCancelled",
-        `${id}|${existing.applicationId}|${scheduledIso}|${existing.round ?? ""}`,
+        `${id}|${existing.applicationId}|${scheduledIso}|${effectiveInterview.round ?? ""}`,
       );
 
       this.eventsService?.emit({
@@ -1091,7 +1170,7 @@ export class InterviewsScheduleService {
             applicationId: existing.applicationId,
             type: "NOTE_ADDED",
             title: "Interview Canceled",
-            description: `Interview round ${existing.round ?? 1} was canceled.`,
+            description: `Interview round ${effectiveInterview.round ?? 1} was canceled.`,
             actorId: cancelActor.id,
             actorName: cancelActor.name,
             actorRole: cancelActor.role,
@@ -1099,9 +1178,9 @@ export class InterviewsScheduleService {
               action: "INTERVIEW_CANCELED",
               subType: "INTERVIEW_CANCELED",
               interviewId: existing.id,
-              round: existing.round ?? 1,
+              round: effectiveInterview.round ?? 1,
               scheduledAt: scheduledIso,
-              interviewer: existing.interviewer,
+              interviewer: effectiveInterview.interviewer,
             },
           });
           this.eventsService?.emit({
@@ -1231,6 +1310,13 @@ export class InterviewsScheduleService {
       actor,
     );
     const sent = await this.dispatchInterviewScheduleEmail({
+      interviewId: id,
+      scheduledAt: existing.scheduledAt,
+      round: existing.round ?? 1,
+      sequence: Math.max(
+        0,
+        ((existing as { version?: number }).version ?? 1) - 1,
+      ),
       organizationId: orgId,
       orgName: orgSettings?.name || "Company",
       overrideTemplateId: resolvedTemplate.id,
@@ -1301,7 +1387,177 @@ export class InterviewsScheduleService {
     };
   }
 
+  private async resolveOrgOrganizerEmail(
+    organizationId: string,
+  ): Promise<string | undefined> {
+    if (typeof this.emailService.getRawSettings !== "function") {
+      return undefined;
+    }
+    try {
+      const settings = await this.emailService.getRawSettings(organizationId);
+      const fromEmail = settings?.fromEmail?.trim();
+      return fromEmail || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private buildInterviewCalendarAttachment(params: {
+    interviewId: string;
+    method: IcsMethod;
+    sequence: number;
+    startAt: Date | string;
+    orgName: string;
+    organizerEmail?: string;
+    candidateName: string;
+    candidateEmail: string;
+    jobTitle: string;
+    round: number;
+    format?: string | null;
+    location: string;
+    locationMapUrl?: string | null;
+    interviewer: string;
+  }) {
+    const formatLabel = formatInterviewFormatLabel(params.format);
+    const isCancel = params.method === "CANCEL";
+    const summaryPrefix = isCancel ? "[Canceled] " : "";
+    const descriptionLines = isCancel
+      ? [`Position: ${params.jobTitle}`, `Round: ${params.round}`]
+      : [
+          `Position: ${params.jobTitle}`,
+          `Round: ${params.round}`,
+          `Format: ${formatLabel}`,
+          `Interviewer: ${params.interviewer}`,
+          ...(params.location ? [`Location/Link: ${params.location}`] : []),
+          ...(params.locationMapUrl ? [`Map: ${params.locationMapUrl}`] : []),
+        ];
+
+    return buildInterviewIcsAttachment({
+      interviewId: params.interviewId,
+      method: params.method,
+      sequence: params.sequence,
+      startAt: params.startAt,
+      summary: `${summaryPrefix}Interview: ${params.jobTitle} — ${params.orgName}`,
+      description: descriptionLines.join("\n"),
+      location: isCancel ? undefined : params.location || undefined,
+      organizerName: params.orgName,
+      organizerEmail: params.organizerEmail,
+      attendeeName: params.candidateName,
+      attendeeEmail: params.candidateEmail,
+    });
+  }
+
+  private async dispatchInterviewCancellationEmail(params: {
+    organizationId: string;
+    interview: Awaited<ReturnType<InterviewsQueryService["findOne"]>>;
+    scheduledIso: string;
+    sequence: number;
+  }): Promise<void> {
+    try {
+      const activeFlow = await this.emailService.resolveFlowTemplate?.(
+        params.organizationId,
+        "INTERVIEW_SCHEDULED",
+      );
+      if (!activeFlow || !activeFlow.enabled) {
+        return;
+      }
+
+      const candidate = params.interview.application?.candidate;
+      const candidateEmail = candidate?.email?.trim();
+      if (!candidate || !candidateEmail) {
+        return;
+      }
+
+      const orgSettings = this.prisma.organization?.findFirst
+        ? await this.prisma.organization.findFirst({
+            where: { id: params.organizationId },
+            select: {
+              name: true,
+              defaultLanguage: true,
+              nameDisplayOrder: true,
+              timezone: true,
+              dateFormat: true,
+              timeFormat: true,
+            },
+          })
+        : null;
+      const orgName = orgSettings?.name || "Company";
+      const isVi = orgSettings?.defaultLanguage === "vi";
+      const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+        orgSettings?.nameDisplayOrder,
+      );
+      const candidateName = formatCandidateDisplayName(candidate, orgOrder);
+      const job = params.interview.application?.job;
+      const jobTitle =
+        job?.title || params.interview.jobTitle || "Open Position";
+      const formattedDt = formatInterviewDateTimeInTimezone(
+        params.scheduledIso,
+        orgSettings ?? undefined,
+      );
+      const resolvedLocation =
+        params.interview.linkOrLocation?.trim() ||
+        (params.interview.format === "OFFICE" ? job?.location || "" : "");
+      const organizerEmail = await this.resolveOrgOrganizerEmail(
+        params.organizationId,
+      );
+      const cancelAttachment = this.buildInterviewCalendarAttachment({
+        interviewId: params.interview.id,
+        method: "CANCEL",
+        sequence: params.sequence,
+        startAt: params.scheduledIso,
+        orgName,
+        organizerEmail,
+        candidateName,
+        candidateEmail,
+        jobTitle,
+        round: params.interview.round ?? 1,
+        format: params.interview.format,
+        location: resolvedLocation,
+        locationMapUrl:
+          params.interview.format === "OFFICE"
+            ? params.interview.locationMapUrl?.trim() || null
+            : null,
+        interviewer: params.interview.interviewer,
+      });
+
+      const subject = isVi
+        ? `[Đã hủy] Lịch phỏng vấn vị trí ${jobTitle} — ${orgName}`
+        : `[Canceled] Interview for ${jobTitle} — ${orgName}`;
+      const safeCandidateName = escapeHtml(candidateName);
+      const safeJobTitle = escapeHtml(jobTitle);
+      const body = isVi
+        ? `<p>Chào ${safeCandidateName},</p><p>Buổi phỏng vấn vòng ${params.interview.round ?? 1} cho vị trí <strong>${safeJobTitle}</strong> vào lúc <strong>${formattedDt.time}</strong> ngày <strong>${formattedDt.date}</strong> đã được hủy.</p><p>Tệp lịch đính kèm (.ics) sẽ tự động cập nhật trên lịch của bạn.</p>`
+        : `<p>Hi ${safeCandidateName},</p><p>Your round ${params.interview.round ?? 1} interview for <strong>${safeJobTitle}</strong> scheduled for <strong>${formattedDt.date}</strong> at <strong>${formattedDt.time}</strong> has been canceled.</p><p>The attached calendar update (.ics) will remove this event from your calendar.</p>`;
+
+      await this.emailService.sendEmail(
+        {
+          to: candidateEmail,
+          recipientName: candidateName,
+          subject,
+          body,
+          templateType: "INTERVIEW_INVITATION",
+          candidateId: candidate.id,
+          applicationId: params.interview.applicationId,
+          isAutomated: true,
+          bypassDedup: true,
+        },
+        params.organizationId,
+        { name: params.interview.interviewer },
+        undefined,
+        { attachments: [cancelAttachment] },
+      );
+    } catch (emailErr) {
+      this.logger.warn(
+        `Failed to send interview cancellation email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
+      );
+    }
+  }
+
   private async dispatchInterviewScheduleEmail(params: {
+    interviewId: string;
+    scheduledAt: Date | string;
+    round: number;
+    sequence: number;
     organizationId: string;
     orgName: string;
     overrideTemplateId?: string;
@@ -1334,6 +1590,25 @@ export class InterviewsScheduleService {
         params.format === "OFFICE"
           ? params.locationMapUrl?.trim() || null
           : null;
+      const organizerEmail = await this.resolveOrgOrganizerEmail(
+        params.organizationId,
+      );
+      const calendarAttachment = this.buildInterviewCalendarAttachment({
+        interviewId: params.interviewId,
+        method: "REQUEST",
+        sequence: params.sequence,
+        startAt: params.scheduledAt,
+        orgName: params.orgName,
+        organizerEmail,
+        candidateName: params.candidate.displayName,
+        candidateEmail: params.candidate.email,
+        jobTitle: params.job.title,
+        round: params.round,
+        format: params.format,
+        location: resolvedLocation,
+        locationMapUrl: resolvedMapUrl,
+        interviewer: params.interviewer,
+      });
 
       return await dispatchFlowEmailWithFallback(this.emailService, {
         organizationId: params.organizationId,
@@ -1352,6 +1627,7 @@ export class InterviewsScheduleService {
         applicationId: params.applicationId,
         senderUser: params.manualSender ?? { name: params.interviewer },
         ...(params.manualSender ? { isAutomated: false } : {}),
+        attachments: [calendarAttachment],
         buildVariables: () =>
           buildDynamicEmailContext({
             candidate: {

@@ -292,4 +292,87 @@ describe("SMTP destination validation on the actual socket", () => {
       ).SMTP_ALLOWED_PRIVATE_HOSTS = originalAllowed;
     }
   });
+
+  it("passes calendar payload via icalEvent without duplicating it in attachments", async () => {
+    const sendMailMock = vi.fn().mockResolvedValue({ messageId: "ics-1" });
+    vi.mocked(nodemailer.createTransport).mockReturnValueOnce({
+      sendMail: sendMailMock,
+    } as unknown as ReturnType<typeof nodemailer.createTransport>);
+
+    const originalEnv = env.NODE_ENV;
+    (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+      "development";
+    try {
+      const transporter = new SmtpTransporter({
+        provider: "SMTP",
+        fromName: "Test",
+        fromEmail: payload.from,
+        smtpHost: "localhost",
+        smtpPort: 1025,
+        allowLocalDevSmtp: true,
+      });
+      const ics = "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nEND:VCALENDAR\r\n";
+      const res = await transporter.send({
+        ...payload,
+        attachments: [
+          {
+            filename: "interview-invite.ics",
+            content: ics,
+            contentType: "text/calendar; charset=utf-8; method=REQUEST",
+            method: "REQUEST",
+          },
+        ],
+      });
+      expect(res.success).toBe(true);
+      const firstSentArg = sendMailMock.mock.calls[0][0] as Record<
+        string,
+        unknown
+      >;
+      expect(firstSentArg.icalEvent).toEqual({
+        filename: "interview-invite.ics",
+        method: "REQUEST",
+        content: ics,
+      });
+      expect(firstSentArg.attachments).toBeUndefined();
+
+      sendMailMock.mockClear();
+      const mixedRes = await transporter.send({
+        ...payload,
+        attachments: [
+          {
+            filename: "interview-invite.ics",
+            content: ics,
+            contentType: "text/calendar; charset=utf-8; method=REQUEST",
+            method: "REQUEST",
+          },
+          {
+            filename: "offer.pdf",
+            content: "pdf-bytes",
+            contentType: "application/pdf",
+          },
+        ],
+      });
+      expect(mixedRes.success).toBe(true);
+      const mixedSentArg = sendMailMock.mock.calls[0][0] as Record<
+        string,
+        unknown
+      >;
+      expect(mixedSentArg.icalEvent).toEqual({
+        filename: "interview-invite.ics",
+        method: "REQUEST",
+        content: ics,
+      });
+      expect(mixedSentArg.attachments).toEqual([
+        {
+          filename: "offer.pdf",
+          content: "pdf-bytes",
+          contentType: "application/pdf",
+          contentDisposition: "attachment",
+        },
+      ]);
+    } finally {
+      (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+        originalEnv;
+    }
+  });
 });

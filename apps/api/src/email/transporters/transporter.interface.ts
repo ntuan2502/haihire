@@ -1,9 +1,17 @@
+export interface EmailAttachment {
+  filename: string;
+  content: string;
+  contentType: string;
+  method?: "REQUEST" | "CANCEL";
+}
+
 export interface EmailSendPayload {
   from: string;
   to: string;
   subject: string;
   html: string;
   text?: string;
+  attachments?: EmailAttachment[];
 }
 
 export interface EmailSendResult {

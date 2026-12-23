@@ -1,4 +1,7 @@
-export { EmailDispatchService } from "./email-dispatch.service";
+export {
+  EmailDispatchService,
+  type SendEmailInternalOptions,
+} from "./email-dispatch.service";
 export {
   EmailTemplatesService,
   type EnrichedEmailTemplate,

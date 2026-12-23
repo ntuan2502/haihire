@@ -28,6 +28,15 @@ export class ResendTransporter implements IEmailTransporter {
           subject: payload.subject,
           html: payload.html,
           ...(payload.text ? { text: payload.text } : {}),
+          ...(payload.attachments?.length
+            ? {
+                attachments: payload.attachments.map((att) => ({
+                  filename: att.filename,
+                  content: Buffer.from(att.content, "utf-8").toString("base64"),
+                  content_type: att.contentType,
+                })),
+              }
+            : {}),
         }),
       });
 

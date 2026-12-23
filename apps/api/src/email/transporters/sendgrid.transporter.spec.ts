@@ -105,4 +105,48 @@ describe("SendGridTransporter", () => {
       error: "ECONNREFUSED",
     });
   });
+
+  it("includes base64 attachments with disposition when provided", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 202,
+      text: async () => "",
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const transporter = new SendGridTransporter({
+      provider: "SENDGRID",
+      sendgridApiKey: "sg-key",
+      fromName: "HaiHire Team",
+      fromEmail: "noreply@haihire.io",
+    });
+
+    const ics = "BEGIN:VCALENDAR\r\nMETHOD:CANCEL\r\nEND:VCALENDAR\r\n";
+    await transporter.send({
+      to: "candidate@example.com",
+      from: "HaiHire <noreply@haihire.io>",
+      subject: "Canceled",
+      html: "<p>Canceled</p>",
+      attachments: [
+        {
+          filename: "interview-cancel.ics",
+          content: ics,
+          contentType: "text/calendar; charset=utf-8; method=CANCEL",
+          method: "CANCEL",
+        },
+      ],
+    });
+
+    const body = JSON.parse(
+      String((fetchMock.mock.calls[0]?.[1] as RequestInit).body),
+    );
+    expect(body.attachments).toEqual([
+      {
+        filename: "interview-cancel.ics",
+        content: Buffer.from(ics, "utf-8").toString("base64"),
+        type: "text/calendar; charset=utf-8; method=CANCEL",
+        disposition: "attachment",
+      },
+    ]);
+  });
 });

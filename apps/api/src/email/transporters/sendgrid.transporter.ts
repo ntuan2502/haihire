@@ -49,6 +49,16 @@ export class SendGridTransporter implements IEmailTransporter {
               value: payload.html,
             },
           ],
+          ...(payload.attachments?.length
+            ? {
+                attachments: payload.attachments.map((att) => ({
+                  filename: att.filename,
+                  content: Buffer.from(att.content, "utf-8").toString("base64"),
+                  type: att.contentType,
+                  disposition: "attachment",
+                })),
+              }
+            : {}),
         }),
       });
 

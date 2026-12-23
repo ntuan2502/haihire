@@ -49,14 +49,14 @@ Post-restructure roadmap tracking operational excellence, legal compliance, prod
 ### 3.2 Product & ATS Workflow (Recruiter + Candidate)
 
 - **Candidate Self-Service Status Portal:** Tokenized read-only application timeline and upcoming interview lookup links.
-- **Calendar & Video Conferencing Sync:** Optional OAuth adapters (Google Calendar, Microsoft Teams, Zoom) and `.ics` calendar invites attached automatically on `Interview` creation/reschedule.
+- **Calendar & Video Conferencing Sync:** RFC 5545 `.ics` calendar invites (`REQUEST`/`CANCEL`, `UID`, `SEQUENCE`) attached automatically on `Interview` schedule, reschedule, resend, and cancellation _(Implemented)_; optional OAuth adapters (Google Calendar, Microsoft Teams, Zoom) remain planned.
 - **Offer Management & Internal Approval Loop:** Structured compensation approval workflow and Offer Letter PDF generation prior to `HIRED`.
 - **HR Funnel & Sourcing ROI Analytics:** Time-to-Hire metrics, stage conversion/drop-off funnels, Offer Acceptance Rate, and conversion ROI segmented by `SourcingChannel`.
 - **Inbound Email Reply Threading:** Reply-To / inbound webhook ingestion linking candidate email responses directly onto `ActivityLog` and candidate timelines.
 
 ### 3.3 Growth, SEO & SaaS Commercial Readiness
 
-- **Google for Jobs SEO (`schema.org/JobPosting` JSON-LD):** Emit structured `JobPosting` JSON-LD, dynamic per-job OpenGraph metadata, and `sitemap.xml` on public careers portals.
+- **Google for Jobs SEO (`schema.org/JobPosting` JSON-LD):** Structured `JobPosting` JSON-LD, dynamic per-job OpenGraph metadata, and dynamic `sitemap.xml` / `robots.txt` on public careers portals _(Implemented)_.
 - **Guided First-Session Onboarding Checklist:** Interactive 3–4 step activation checklist inside the workspace shell after organization creation (create first job -> configure AI/Email -> share branded Careers link).
 - **SaaS Plan Packaging, Quotas & Usage Metering:** Operationalize the existing `org:manage_billing` RBAC capability with per-workspace plan limits and metering (`active jobs`, `member seats`, monthly AI scoring calls, S3 storage quotas).
 

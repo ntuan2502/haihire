@@ -16,6 +16,7 @@ import { EmailService } from "./email.service";
 import { WebhookNotifierService } from "../common/webhook/webhook-notifier.service";
 import type { SendEmailDto } from "./dto/send-email.dto";
 import type { SendSystemEmailDto } from "./dto/send-system-email.dto";
+import type { EmailAttachment } from "./transporters/transporter.interface";
 
 const notificationSubjects = {
   applicationReceived: "New application received",
@@ -32,6 +33,7 @@ export interface SendEmailJobData {
   organizationId: string;
   senderUser?: { id?: string; name?: string; email?: string; role?: string };
   emailId?: string;
+  attachments?: EmailAttachment[];
 }
 
 export interface SendSystemEmailJobData {
@@ -96,11 +98,18 @@ export class EmailProcessor extends WorkerHost {
           return { status: "SKIPPED" };
         }
       }
-      const result = await this.emailService.executeSendEmail(
-        data.dto,
-        data.organizationId,
-        data.senderUser,
-      );
+      const result = data.attachments?.length
+        ? await this.emailService.executeSendEmail(
+            data.dto,
+            data.organizationId,
+            data.senderUser,
+            { attachments: data.attachments },
+          )
+        : await this.emailService.executeSendEmail(
+            data.dto,
+            data.organizationId,
+            data.senderUser,
+          );
       if (result.status === "FAILED") {
         throw new Error(result.errorMessage || "Email delivery failed");
       }

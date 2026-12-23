@@ -19,7 +19,9 @@ import {
   type EnrichedEmailTemplate,
   type EnrichedEmailFlowConfig,
   type GetLogsOptions,
+  type SendEmailInternalOptions,
 } from "./services";
+import type { EmailAttachment } from "./transporters/transporter.interface";
 import {
   type EmailTemplateType,
   type EmailFlowKey,
@@ -37,7 +39,13 @@ export {
   interpolate,
 };
 
-export type { GetLogsOptions, EnrichedEmailTemplate, EnrichedEmailFlowConfig };
+export type {
+  GetLogsOptions,
+  EnrichedEmailTemplate,
+  EnrichedEmailFlowConfig,
+  SendEmailInternalOptions,
+  EmailAttachment,
+};
 
 export interface DispatchFlowEmailParams {
   organizationId: string;
@@ -57,6 +65,7 @@ export interface DispatchFlowEmailParams {
   bypassDedup?: boolean;
   subjectPrefix?: string;
   isAutomated?: boolean;
+  attachments?: EmailAttachment[];
 }
 
 async function buildFlowEmailPayload(
@@ -120,7 +129,18 @@ export async function dispatchFlowEmailWithFallback(
     return false;
   }
   const payload = await buildFlowEmailPayload(template, params);
-  if (params.senderUser) {
+  const internalOptions = params.attachments?.length
+    ? { attachments: params.attachments }
+    : undefined;
+  if (internalOptions) {
+    await emailService.sendEmail(
+      payload,
+      params.organizationId,
+      params.senderUser,
+      undefined,
+      internalOptions,
+    );
+  } else if (params.senderUser) {
     await emailService.sendEmail(
       payload,
       params.organizationId,
@@ -324,24 +344,38 @@ export class EmailService {
     organizationId?: string,
     senderUser?: { id?: string; name?: string; email?: string; role?: string },
     userOrgId?: string | null,
+    options?: SendEmailInternalOptions,
   ) {
-    return this.dispatch.sendEmail(dto, organizationId, senderUser, userOrgId);
+    return this.dispatch.sendEmail(
+      dto,
+      organizationId,
+      senderUser,
+      userOrgId,
+      options,
+    );
   }
 
   async queueEmail(
     dto: SendEmailDto,
     organizationId: string,
     senderUser?: { id?: string; name?: string; email?: string; role?: string },
+    options?: SendEmailInternalOptions,
   ) {
-    return this.dispatch.queueEmail(dto, organizationId, senderUser);
+    return this.dispatch.queueEmail(dto, organizationId, senderUser, options);
   }
 
   async executeSendEmail(
     dto: SendEmailDto,
     organizationId: string,
     senderUser?: { id?: string; name?: string; email?: string; role?: string },
+    options?: SendEmailInternalOptions,
   ) {
-    return this.dispatch.executeSendEmail(dto, organizationId, senderUser);
+    return this.dispatch.executeSendEmail(
+      dto,
+      organizationId,
+      senderUser,
+      options,
+    );
   }
 
   async dispatchFlowEmail(params: DispatchFlowEmailParams): Promise<boolean> {
@@ -354,7 +388,18 @@ export class EmailService {
       return false;
     }
     const payload = await buildFlowEmailPayload(template, params);
-    if (params.senderUser) {
+    const internalOptions = params.attachments?.length
+      ? { attachments: params.attachments }
+      : undefined;
+    if (internalOptions) {
+      await this.sendEmail(
+        payload,
+        params.organizationId,
+        params.senderUser,
+        undefined,
+        internalOptions,
+      );
+    } else if (params.senderUser) {
       await this.sendEmail(payload, params.organizationId, params.senderUser);
     } else {
       await this.sendEmail(payload, params.organizationId);

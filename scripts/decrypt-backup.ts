@@ -6,14 +6,45 @@ import {
   parseBackupEncryptionKey,
 } from "./lib/backup-crypto.ts";
 
-function parseFlagValue(argv: string[], flag: string): string | undefined {
+const USAGE_MSG =
+  "Usage: pnpm db:backup:decrypt -- --input=<encrypted-file> --output=<plaintext-file>";
+const RECOGNIZED_FLAGS = new Set(["--input", "--output"]);
+
+function isRecognizedFlagToken(token: string): boolean {
+  if (RECOGNIZED_FLAGS.has(token)) {
+    return true;
+  }
+  for (const flag of RECOGNIZED_FLAGS) {
+    if (token.startsWith(`${flag}=`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function parseFlagValue(
+  argv: string[],
+  flag: string,
+): string | undefined {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg.startsWith(`${flag}=`)) {
-      return arg.slice(flag.length + 1).trim();
+      const value = arg.slice(flag.length + 1).trim();
+      if (!value) {
+        throw new Error(`Missing value for ${flag}. ${USAGE_MSG}`);
+      }
+      return value;
     }
-    if (arg === flag && i + 1 < argv.length) {
-      return argv[i + 1].trim();
+    if (arg === flag) {
+      const next = argv[i + 1];
+      if (!next || isRecognizedFlagToken(next)) {
+        throw new Error(`Missing value for ${flag}. ${USAGE_MSG}`);
+      }
+      const value = next.trim();
+      if (!value) {
+        throw new Error(`Missing value for ${flag}. ${USAGE_MSG}`);
+      }
+      return value;
     }
   }
   return undefined;
@@ -28,17 +59,26 @@ export async function runDecryptCli(
   const outputArg = parseFlagValue(argv, "--output");
 
   if (!inputArg || !outputArg) {
-    throw new Error(
-      "Usage: pnpm db:backup:decrypt -- --input=<encrypted-file> --output=<plaintext-file>",
-    );
+    throw new Error(USAGE_MSG);
   }
 
   if (!targetEnv.BACKUP_ENCRYPTION_KEY?.trim()) {
-    const prodEnvPath = path.resolve(cwd, ".env.production");
-    if (fs.existsSync(prodEnvPath)) {
-      loadEnvFileIfExists(prodEnvPath, targetEnv);
-    } else if (targetEnv.NODE_ENV !== "production") {
-      loadEnvFileIfExists(path.resolve(cwd, ".env"), targetEnv);
+    const explicitEnvFile = targetEnv.BACKUP_ENV_FILE?.trim();
+    if (explicitEnvFile) {
+      const resolvedEnvPath = path.resolve(cwd, explicitEnvFile);
+      if (!fs.existsSync(resolvedEnvPath)) {
+        throw new Error(
+          `BACKUP_ENV_FILE '${explicitEnvFile}' not found at ${resolvedEnvPath}.`,
+        );
+      }
+      loadEnvFileIfExists(resolvedEnvPath, targetEnv);
+    } else {
+      const prodEnvPath = path.resolve(cwd, ".env.production");
+      if (fs.existsSync(prodEnvPath)) {
+        loadEnvFileIfExists(prodEnvPath, targetEnv);
+      } else if (targetEnv.NODE_ENV !== "production") {
+        loadEnvFileIfExists(path.resolve(cwd, ".env"), targetEnv);
+      }
     }
   }
 

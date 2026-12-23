@@ -68,17 +68,35 @@ export function resolveConfig(
   cwd: string = process.cwd(),
   targetEnv: Record<string, string | undefined> = process.env,
 ): BackupConfig {
-  const prodEnvPath = path.resolve(cwd, ".env.production");
-  const devEnvPath = path.resolve(cwd, ".env");
+  const explicitEnvFile = targetEnv.BACKUP_ENV_FILE?.trim();
+  let isStaging = false;
+  let isProd = targetEnv.NODE_ENV === "production";
 
-  const hasProdEnv = fs.existsSync(prodEnvPath);
-  if (hasProdEnv) {
-    loadEnvFileIfExists(prodEnvPath, targetEnv);
-  } else if (targetEnv.NODE_ENV !== "production") {
-    loadEnvFileIfExists(devEnvPath, targetEnv);
+  if (explicitEnvFile) {
+    const resolvedEnvPath = path.resolve(cwd, explicitEnvFile);
+    if (!fs.existsSync(resolvedEnvPath)) {
+      throw new Error(
+        `BACKUP_ENV_FILE '${explicitEnvFile}' not found at ${resolvedEnvPath}.`,
+      );
+    }
+    loadEnvFileIfExists(resolvedEnvPath, targetEnv);
+    const baseName = path.basename(resolvedEnvPath).toLowerCase();
+    isStaging = baseName.includes("staging");
+    isProd = !isStaging && (isProd || baseName.includes("production"));
+  } else {
+    const prodEnvPath = path.resolve(cwd, ".env.production");
+    const devEnvPath = path.resolve(cwd, ".env");
+
+    const hasProdEnv = fs.existsSync(prodEnvPath);
+    if (hasProdEnv) {
+      loadEnvFileIfExists(prodEnvPath, targetEnv);
+    } else if (targetEnv.NODE_ENV !== "production") {
+      loadEnvFileIfExists(devEnvPath, targetEnv);
+    }
+
+    isProd = targetEnv.NODE_ENV === "production" || hasProdEnv;
   }
 
-  const isProd = targetEnv.NODE_ENV === "production" || hasProdEnv;
   const rawRetention = targetEnv.BACKUP_RETENTION_DAYS;
   const trimmedRetention =
     rawRetention !== undefined && rawRetention.trim() !== ""
@@ -96,21 +114,36 @@ export function resolveConfig(
     );
   }
 
+  const defaultDbUser = isStaging
+    ? "haihire_staging"
+    : isProd
+      ? "haihire_prod"
+      : "haihire_user";
+  const defaultDbName = isStaging
+    ? "haihire_staging"
+    : isProd
+      ? "haihire_production"
+      : "haihire_db";
+  const defaultPgContainer = isStaging
+    ? "haihire-staging-postgres"
+    : isProd
+      ? "haihire-prod-postgres"
+      : "haihire-postgres";
+  const defaultMinioContainer = isStaging
+    ? "haihire-staging-minio"
+    : isProd
+      ? "haihire-prod-minio"
+      : "haihire-minio";
+
   return {
     backupDir: targetEnv.BACKUP_DIR || path.resolve(cwd, "backups"),
     retentionDays,
     dbHost: targetEnv.POSTGRES_HOST || "localhost",
     dbPort: targetEnv.POSTGRES_PORT || "5432",
-    dbUser:
-      targetEnv.POSTGRES_USER || (isProd ? "haihire_prod" : "haihire_user"),
-    dbName:
-      targetEnv.POSTGRES_DB || (isProd ? "haihire_production" : "haihire_db"),
-    postgresContainer:
-      targetEnv.POSTGRES_CONTAINER ||
-      (isProd ? "haihire-prod-postgres" : "haihire-postgres"),
-    minioContainer:
-      targetEnv.MINIO_CONTAINER ||
-      (isProd ? "haihire-prod-minio" : "haihire-minio"),
+    dbUser: targetEnv.POSTGRES_USER || defaultDbUser,
+    dbName: targetEnv.POSTGRES_DB || defaultDbName,
+    postgresContainer: targetEnv.POSTGRES_CONTAINER || defaultPgContainer,
+    minioContainer: targetEnv.MINIO_CONTAINER || defaultMinioContainer,
     restoreDrill: targetEnv.BACKUP_RESTORE_DRILL !== "false",
     pushgatewayUrl: targetEnv.PUSHGATEWAY_URL?.replace(/\/$/, ""),
     offsite: resolveOffsiteConfig(targetEnv),
@@ -636,7 +669,10 @@ export async function runBackup(): Promise<BackupResult> {
       );
     }
 
-    // Step 5b: Optional Off-site S3-Compatible Upload & Remote Retention
+    // Step 5b: Prune Old Local Backups (independent of remote upload/prune outcome)
+    pruneOldBackups(config.backupDir, config.retentionDays);
+
+    // Step 6: Optional Off-site S3-Compatible Upload & Remote Retention
     if (config.offsite) {
       offsiteStatus = "failed";
       console.log(
@@ -664,9 +700,6 @@ export async function runBackup(): Promise<BackupResult> {
         `[Backup:Offsite] Skipped (BACKUP_S3_BUCKET not configured).`,
       );
     }
-
-    // Step 6: Prune Old Local Backups
-    pruneOldBackups(config.backupDir, config.retentionDays);
 
     await pushBackupMetrics(config.pushgatewayUrl, true, offsiteStatus);
 

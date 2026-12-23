@@ -2,16 +2,23 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectsCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
+  UploadPartCommand,
 } from "../../apps/api/src/common/s3-client.ts";
 import {
   computeFileSha256,
   encryptFileAes256Gcm,
   parseBackupEncryptionKey,
 } from "./backup-crypto.ts";
+
+export const MULTIPART_THRESHOLD_BYTES = 64 * 1024 * 1024; // 64 MiB
+export const MULTIPART_PART_SIZE_BYTES = 16 * 1024 * 1024; // 16 MiB (>5 MiB S3 min)
 
 export interface OffsiteBackupConfig {
   bucket: string;
@@ -74,6 +81,41 @@ function parsePositiveIntEnv(
   return parsed;
 }
 
+function validateOffsiteEndpoint(
+  rawEndpoint: string,
+  targetEnv: Record<string, string | undefined>,
+  hasEncryptionKey: boolean,
+): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawEndpoint);
+  } catch {
+    throw new Error(
+      `Invalid BACKUP_S3_ENDPOINT '${rawEndpoint}'. Expected a valid HTTPS URL.`,
+    );
+  }
+
+  if (parsed.protocol === "https:") {
+    return rawEndpoint;
+  }
+
+  if (parsed.protocol === "http:") {
+    const rawAllow =
+      targetEnv.BACKUP_S3_ALLOW_INSECURE_HTTP?.trim().toLowerCase();
+    const allowInsecureHttp = rawAllow === "true" || rawAllow === "1";
+    if (!allowInsecureHttp || !hasEncryptionKey) {
+      throw new Error(
+        "Insecure plain-HTTP BACKUP_S3_ENDPOINT is rejected by default. Use https://, or set BACKUP_S3_ALLOW_INSECURE_HTTP=true together with BACKUP_ENCRYPTION_KEY for local/private testing.",
+      );
+    }
+    return rawEndpoint;
+  }
+
+  throw new Error(
+    `Unsupported BACKUP_S3_ENDPOINT protocol '${parsed.protocol}'. Expected https://.`,
+  );
+}
+
 /**
  * Resolves off-site S3-compatible backup settings (R2 / AWS S3 / Backblaze B2 / MinIO).
  * Returns `undefined` when `BACKUP_S3_BUCKET` is unset.
@@ -94,7 +136,16 @@ export function resolveOffsiteConfig(
     );
   }
 
-  const endpoint = targetEnv.BACKUP_S3_ENDPOINT?.trim() || undefined;
+  const rawEncryptionKey = targetEnv.BACKUP_ENCRYPTION_KEY?.trim();
+  const encryptionKey = rawEncryptionKey
+    ? parseBackupEncryptionKey(rawEncryptionKey)
+    : undefined;
+
+  const rawEndpoint = targetEnv.BACKUP_S3_ENDPOINT?.trim() || undefined;
+  const endpoint = rawEndpoint
+    ? validateOffsiteEndpoint(rawEndpoint, targetEnv, Boolean(encryptionKey))
+    : undefined;
+
   const region =
     targetEnv.BACKUP_S3_REGION?.trim() || (endpoint ? "auto" : "us-east-1");
   const rawForcePathStyle =
@@ -114,11 +165,6 @@ export function resolveOffsiteConfig(
     "30",
     "BACKUP_S3_RETENTION_DAYS",
   );
-
-  const rawEncryptionKey = targetEnv.BACKUP_ENCRYPTION_KEY?.trim();
-  const encryptionKey = rawEncryptionKey
-    ? parseBackupEncryptionKey(rawEncryptionKey)
-    : undefined;
 
   return {
     bucket,
@@ -170,9 +216,94 @@ function isHaiHireOffsiteBackupArtifact(key: string, prefix: string): boolean {
   return false;
 }
 
+async function uploadFileMultipart(params: {
+  s3: S3Client;
+  bucket: string;
+  key: string;
+  filePath: string;
+  fileSize: number;
+  contentType: string;
+  partSize: number;
+}): Promise<void> {
+  const { s3, bucket, key, filePath, fileSize, contentType, partSize } = params;
+  const createRes = await s3.send(
+    new CreateMultipartUploadCommand({
+      Bucket: bucket,
+      Key: key,
+      ContentType: contentType,
+    }),
+  );
+
+  const uploadId = createRes.UploadId;
+  if (!uploadId) {
+    throw new Error(
+      `Failed to initiate multipart upload for '${key}': missing UploadId.`,
+    );
+  }
+
+  const parts: Array<{ ETag?: string; PartNumber: number }> = [];
+  try {
+    let offset = 0;
+    let partNumber = 1;
+    while (offset < fileSize) {
+      const end = Math.min(offset + partSize - 1, fileSize - 1);
+      const partLength = end - offset + 1;
+      const bodyStream = fs.createReadStream(filePath, {
+        start: offset,
+        end,
+      });
+      bodyStream.on("error", () => {
+        // Handled via s3.send rejection / finally cleanup
+      });
+      try {
+        const partRes = await s3.send(
+          new UploadPartCommand({
+            Bucket: bucket,
+            Key: key,
+            UploadId: uploadId,
+            PartNumber: partNumber,
+            Body: bodyStream,
+            ContentLength: partLength,
+          }),
+        );
+        parts.push({ ETag: partRes.ETag, PartNumber: partNumber });
+      } finally {
+        if (!bodyStream.destroyed) {
+          bodyStream.destroy();
+        }
+      }
+      offset = end + 1;
+      partNumber += 1;
+    }
+
+    await s3.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: bucket,
+        Key: key,
+        UploadId: uploadId,
+        MultipartUpload: { Parts: parts },
+      }),
+    );
+  } catch (err) {
+    try {
+      await s3.send(
+        new AbortMultipartUploadCommand({
+          Bucket: bucket,
+          Key: key,
+          UploadId: uploadId,
+        }),
+      );
+    } catch {
+      // Best-effort abort; rethrow original upload failure
+    }
+    throw err;
+  }
+}
+
 /**
  * Uploads PostgreSQL custom `.dump` + Silo/MinIO `.tar.gz` (skipping redundant plain `.sql`)
  * plus a zero-PII SHA-256 `manifest.json` under `<prefix>/<timestamp>/`.
+ * Automatically switches to streaming multipart upload when an archive exceeds the threshold.
  */
 export async function uploadBackupsOffsite(params: {
   config: OffsiteBackupConfig;
@@ -181,11 +312,16 @@ export async function uploadBackupsOffsite(params: {
   dumpPath: string;
   minioPath: string;
   client?: S3Client;
+  multipartThresholdBytes?: number;
+  multipartPartSizeBytes?: number;
 }): Promise<OffsiteUploadResult> {
   const { config, timestamp, dbName, dumpPath, minioPath } = params;
   const s3 = params.client ?? createOffsiteS3Client(config);
   const encrypted = Boolean(config.encryptionKey);
   const keyPrefix = `${config.prefix}/${timestamp}`;
+  const multipartThreshold =
+    params.multipartThresholdBytes ?? MULTIPART_THRESHOLD_BYTES;
+  const partSize = params.multipartPartSizeBytes ?? MULTIPART_PART_SIZE_BYTES;
 
   const artifacts = [
     { localPath: dumpPath, contentType: "application/octet-stream" },
@@ -225,19 +361,36 @@ export async function uploadBackupsOffsite(params: {
       const sizeBytes = fs.statSync(uploadPath).size;
       const objectKey = `${keyPrefix}/${uploadName}`;
 
-      const bodyStream = fs.createReadStream(uploadPath);
-      try {
-        await s3.send(
-          new PutObjectCommand({
-            Bucket: config.bucket,
-            Key: objectKey,
-            Body: bodyStream,
-            ContentLength: sizeBytes,
-            ContentType: contentType,
-          }),
-        );
-      } finally {
-        bodyStream.destroy();
+      if (sizeBytes > multipartThreshold) {
+        await uploadFileMultipart({
+          s3,
+          bucket: config.bucket,
+          key: objectKey,
+          filePath: uploadPath,
+          fileSize: sizeBytes,
+          contentType,
+          partSize,
+        });
+      } else {
+        const bodyStream = fs.createReadStream(uploadPath);
+        bodyStream.on("error", () => {
+          // Handled via s3.send rejection / finally cleanup
+        });
+        try {
+          await s3.send(
+            new PutObjectCommand({
+              Bucket: config.bucket,
+              Key: objectKey,
+              Body: bodyStream,
+              ContentLength: sizeBytes,
+              ContentType: contentType,
+            }),
+          );
+        } finally {
+          if (!bodyStream.destroyed) {
+            bodyStream.destroy();
+          }
+        }
       }
 
       uploadedKeys.push(objectKey);

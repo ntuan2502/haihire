@@ -21,6 +21,28 @@ describe("shared sentry zero-PII utilities", () => {
     expect(cleaned).toContain("ok=1");
   });
 
+  it("redacts invite-link and auth token path segments while preserving route shape", () => {
+    expect(
+      redactSensitiveText(
+        "https://ats.example.com/organizations/invite-links/public/inv_secret_123?tab=1",
+      ),
+    ).toBe(
+      "https://ats.example.com/organizations/invite-links/public/[redacted]?tab=1",
+    );
+    expect(
+      redactSensitiveText("/organizations/invite-links/join/tok_abc987"),
+    ).toBe("/organizations/invite-links/join/[redacted]");
+    expect(redactSensitiveText("/invites/join/tok_legacy")).toBe(
+      "/invites/join/[redacted]",
+    );
+    expect(redactSensitiveText("/auth/reset-password/rst_secret")).toBe(
+      "/auth/reset-password/[redacted]",
+    );
+    expect(redactSensitiveText("/auth/verify-email/ver_secret")).toBe(
+      "/auth/verify-email/[redacted]",
+    );
+  });
+
   it("clamps traces sample rate safely to [0, 1] and defaults to 0", () => {
     expect(parseSentryTracesSampleRate(undefined)).toBe(0);
     expect(parseSentryTracesSampleRate("")).toBe(0);
@@ -60,11 +82,21 @@ describe("shared sentry zero-PII utilities", () => {
         ip_address: "203.0.113.10",
       },
       tags: {
-        request_id: "req-123",
+        request_id: "alice@example.com",
         organization_id: "org-uuid-1",
+        api_token: "secret-tag-val",
       },
       breadcrumbs: [
         {
+          category: "ui.click",
+          message: "button[aria-label='Reject Nguyen Van A']",
+        },
+        {
+          category: "ui.input",
+          message: "input.search",
+        },
+        {
+          category: "fetch",
           message: "POST /login for alice@example.com",
           data: { password: "Password123!", status: 500 },
         },
@@ -89,9 +121,11 @@ describe("shared sentry zero-PII utilities", () => {
     expect(scrubbed.request.query_string).toBe("token=[redacted]&page=1");
     expect(scrubbed.user).toEqual({ id: "user-uuid-1" });
     expect(scrubbed.tags).toEqual({
-      request_id: "req-123",
+      request_id: "[redacted-email]",
       organization_id: "org-uuid-1",
+      api_token: "[redacted]",
     });
+    expect(scrubbed.breadcrumbs).toHaveLength(1);
     expect(scrubbed.breadcrumbs[0].message).toBe(
       "POST /login for [redacted-email]",
     );
@@ -120,8 +154,22 @@ describe("shared sentry zero-PII utilities", () => {
     expect(scrubbed.user).toBeUndefined();
   });
 
-  it("scrubs standalone breadcrumbs", () => {
+  it("scrubs standalone breadcrumbs and drops DOM click/input breadcrumbs", () => {
+    expect(
+      scrubSentryBreadcrumb({
+        category: "ui.click",
+        message: "button[aria-label='Candidate Name']",
+      }),
+    ).toBeNull();
+    expect(
+      scrubSentryBreadcrumb({
+        category: "ui.input",
+        message: "input[name='email']",
+      }),
+    ).toBeNull();
+
     const crumb = scrubSentryBreadcrumb({
+      category: "console",
       message: "Email sent to candidate@example.com",
       data: { apiKey: "sk-123", code: 200 },
     });

@@ -54,8 +54,14 @@ Never overwrite live production databases without first stopping API write traff
 When `BACKUP_S3_BUCKET` is set, [scripts/backup-production.ts](../../scripts/backup-production.ts) uploads the PostgreSQL custom archive (`.dump`), the Silo/MinIO archive (`.tar.gz`), and a zero-PII SHA-256 `manifest.json` (skipping the redundant plain `.sql` file) to `<BACKUP_S3_PREFIX>/<timestamp>/` via [scripts/lib/backup-offsite.ts](../../scripts/lib/backup-offsite.ts):
 
 - Works with Cloudflare R2, AWS S3, Backblaze B2, and MinIO (`BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_S3_PREFIX`, `BACKUP_S3_FORCE_PATH_STYLE`).
-- Uses `BACKUP_S3_RETENTION_DAYS` (default `30`) independently from local `BACKUP_RETENTION_DAYS` (`7`).
-- Fail-closed: if off-site upload or remote retention prune fails, the backup exits `1` and pushes `haihire_backup_success 0` + `haihire_backup_offsite_success 0` to Pushgateway (triggering `HaiHireBackupOffsiteFailed`).
+- **Environment isolation:** Always assign a distinct `BACKUP_S3_PREFIX` per environment (e.g., `haihire-backups-prod` vs `haihire-backups-staging`) so retention pruning in one environment can never delete another environment's archives. To target staging explicitly, run `BACKUP_ENV_FILE=.env.staging pnpm db:backup`.
+- **TLS & multipart safety:** `BACKUP_S3_ENDPOINT` requires `https://` by default (plain `http://` is rejected unless `BACKUP_S3_ALLOW_INSECURE_HTTP=true` **and** `BACKUP_ENCRYPTION_KEY` are both set for local/private testing). Archives larger than `64 MiB` automatically switch to streaming multipart upload (`16 MiB` parts) with best-effort abort on failure.
+- **Retention independence:** Uses `BACKUP_S3_RETENTION_DAYS` (default `30`) independently from local `BACKUP_RETENTION_DAYS` (`7`). Local retention pruning always executes right after local verification, even if the off-site upload or remote prune fails.
+- **Fail-closed alerting prerequisite:** Off-site upload or prune errors cause the script to exit `1` and push `haihire_backup_success 0` + `haihire_backup_offsite_success 0` to Pushgateway (triggering `HaiHireBackupOffsiteFailed`). Enable `PUSHGATEWAY_URL=http://127.0.0.1:9091` (adjusting port for `PUSHGATEWAY_PORT`) in `.env.production` so host backup runs report metrics, then verify with:
+
+```bash
+curl -fsS http://127.0.0.1:9091/metrics | grep haihire_backup_offsite_success
+```
 
 ### Optional Client-Side AES-256-GCM Encryption
 
@@ -68,9 +74,9 @@ pnpm db:backup:decrypt -- --input=./backups/haihire-db-haihire_production-latest
 
 ---
 
-## 5. Automated Daily Scheduling (VPS Host)
+## 5. Automated Daily Scheduling (VPS Host, UTC)
 
-Schedule backups at `02:30` daily (before `permanent-purge` at `03:30` and `orphan-cleanup` at `04:00`). Install the provided `systemd` templates ([haihire-backup.service](../../deploy/systemd/haihire-backup.service) and [haihire-backup.timer](../../deploy/systemd/haihire-backup.timer)):
+All automated schedules are pinned to **UTC**: backup at `02:30 UTC`, `permanent-purge` at `03:30 UTC`, and `orphan-cleanup` at `04:00 UTC`. Install the provided `systemd` templates ([haihire-backup.service](../../deploy/systemd/haihire-backup.service) and [haihire-backup.timer](../../deploy/systemd/haihire-backup.timer)):
 
 ```bash
 sudo cp deploy/systemd/haihire-backup.service deploy/systemd/haihire-backup.timer /etc/systemd/system/
@@ -83,7 +89,8 @@ journalctl -u haihire-backup.service -n 50 --no-pager
 Fallback `crontab` entry (if `systemd` timers are unavailable):
 
 ```cron
+CRON_TZ=UTC
 30 2 * * * cd /opt/haihire && /usr/bin/env pnpm db:backup >> /var/log/haihire-backup.log 2>&1
 ```
 
-> Note: `cleanup-orphan-minio` does **not** require a host cron or extra container; [OrphanCleanupProcessor](../../apps/api/src/applications/orphan-cleanup.processor.ts) registers `daily-minio-orphan-sweep` (`0 4 * * *`) inside `haihire-prod-api`.
+> Note: `cleanup-orphan-minio` does **not** require a host cron or extra container; [OrphanCleanupProcessor](../../apps/api/src/applications/orphan-cleanup.processor.ts) registers `daily-minio-orphan-sweep` (`0 4 * * *`, `UTC`) inside `haihire-prod-api`.

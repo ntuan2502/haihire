@@ -55,7 +55,7 @@ describe("PermanentPurgeProcessor", () => {
     await processor.onModuleInit();
     expect(upsertJobScheduler).toHaveBeenCalledWith(
       "daily-permanent-purge-sweep",
-      { pattern: "30 3 * * *" },
+      { pattern: "30 3 * * *", tz: "UTC" },
       expect.objectContaining({ name: PERMANENT_PURGE_SWEEP_JOB }),
     );
   });

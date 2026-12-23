@@ -147,6 +147,30 @@ describe("backup-production env resolution", () => {
     writeFileSync(join(badDir, ".env.production"), "BACKUP_S3_BUCKET=only\n");
     expect(() => resolveConfig(badDir, {})).toThrow(/BACKUP_S3_ACCESS_KEY_ID/);
   });
+
+  it("supports explicit BACKUP_ENV_FILE=.env.staging with staging defaults", () => {
+    const dir = makeTempDir();
+    writeFileSync(
+      join(dir, ".env.staging"),
+      [
+        "BACKUP_S3_BUCKET=haihire-staging-bucket",
+        "BACKUP_S3_ACCESS_KEY_ID=ak",
+        "BACKUP_S3_SECRET_ACCESS_KEY=sk",
+        "BACKUP_S3_PREFIX=haihire-backups-staging",
+      ].join("\n"),
+    );
+
+    const cfg = resolveConfig(dir, { BACKUP_ENV_FILE: ".env.staging" });
+    expect(cfg.dbUser).toBe("haihire_staging");
+    expect(cfg.dbName).toBe("haihire_staging");
+    expect(cfg.postgresContainer).toBe("haihire-staging-postgres");
+    expect(cfg.minioContainer).toBe("haihire-staging-minio");
+    expect(cfg.offsite?.prefix).toBe("haihire-backups-staging");
+
+    expect(() =>
+      resolveConfig(dir, { BACKUP_ENV_FILE: ".env.missing" }),
+    ).toThrow(/not found/);
+  });
 });
 
 describe("archiveContainerDirectoryToTarGz", () => {

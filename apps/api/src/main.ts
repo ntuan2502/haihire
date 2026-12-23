@@ -222,17 +222,28 @@ async function bootstrap() {
     }
   };
 
+  let isExitingFatal = false;
+  const handleFatalError = (
+    lifecycle: "unhandledRejection" | "uncaughtException",
+    error: unknown,
+  ) => {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error(`[Lifecycle] ${lifecycle}:`, msg);
+    captureApiException(error, { tags: { lifecycle } });
+    if (isExitingFatal) {
+      return;
+    }
+    isExitingFatal = true;
+    void flushApiSentry(2000).finally(() => process.exit(1));
+  };
+
   process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
   process.on("SIGINT", () => gracefulShutdown("SIGINT"));
   process.on("unhandledRejection", (reason: unknown) => {
-    const msg = reason instanceof Error ? reason.message : String(reason);
-    console.error("[Lifecycle] Unhandled promise rejection:", msg);
-    captureApiException(reason, { tags: { lifecycle: "unhandledRejection" } });
+    handleFatalError("unhandledRejection", reason);
   });
   process.on("uncaughtException", (err: Error) => {
-    console.error("[Lifecycle] Uncaught exception:", err.message);
-    captureApiException(err, { tags: { lifecycle: "uncaughtException" } });
-    void flushApiSentry(2000).finally(() => process.exit(1));
+    handleFatalError("uncaughtException", err);
   });
 
   await app.listen(env.PORT, "0.0.0.0");

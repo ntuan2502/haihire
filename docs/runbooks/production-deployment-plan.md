@@ -27,7 +27,7 @@ Persistent named volumes in [docker-compose.prod.yml](../../docker-compose.prod.
 
 1. **CI Release Readiness:** Confirm GitHub Actions CI ([ci-main.yml](../../.github/workflows/ci-main.yml)) and CD ([cd-release.yml](../../.github/workflows/cd-release.yml)) completed cleanly with images published to GHCR and zero blocking Trivy findings.
 2. **Release Tag Alignment:** Confirm target `IMAGE_TAG` (e.g., `v1.0.0`) matches the immutable Git tag and version in [CHANGELOG.md](../../CHANGELOG.md).
-3. **Environment Configuration:** Verify `.env.production` follows [`.env.production.example`](../../.env.production.example), has `chmod 600` permissions, sets `SEED_DEMO_ON_BOOT=false`, `NEXT_PUBLIC_ENABLE_DEMO_LOGIN=false`, strong `JWT_SECRET`, `ENCRYPTION_SECRET`, `METRICS_TOKEN` (>= 32 chars), a non-`SIMULATED` `SYSTEM_EMAIL_PROVIDER`, and optional off-site backup (`BACKUP_S3_*`, `BACKUP_ENCRYPTION_KEY`) and error-tracking (`SENTRY_DSN`, `SENTRY_WEB_DSN`) settings.
+3. **Environment Configuration:** Verify `.env.production` follows [`.env.production.example`](../../.env.production.example), has `chmod 600` permissions, sets `SEED_DEMO_ON_BOOT=false`, `NEXT_PUBLIC_ENABLE_DEMO_LOGIN=false`, strong `JWT_SECRET`, `ENCRYPTION_SECRET`, `METRICS_TOKEN` (>= 32 chars), a non-`SIMULATED` `SYSTEM_EMAIL_PROVIDER`, `PUSHGATEWAY_URL=http://127.0.0.1:9091` (adjusted for `PUSHGATEWAY_PORT`) when alerting on backup health, and optional off-site backup (`BACKUP_S3_*`, `BACKUP_ENCRYPTION_KEY`) and error-tracking (`SENTRY_DSN`, `SENTRY_WEB_DSN`) settings.
 4. **Render Validation:**
 
 ```bash
@@ -107,7 +107,7 @@ Also confirm:
 - Web SSR root loads cleanly through Caddy (`http://127.0.0.1:${GATEWAY_PORT:-8080}/`) and Host Nginx TLS domain (`FRONTEND_URL`).
 - `GET /api/health` through Caddy returns `200`.
 - Active Prometheus alert dashboard shows zero firing critical alerts ([Alerts Runbook](alerts.md)).
-- Host backup timer (`deploy/systemd/haihire-backup.timer`) is enabled and verified (`systemctl list-timers haihire-backup.timer`; see [Backup and Restore Runbook](backup-and-restore.md)).
+- Host backup timer (`deploy/systemd/haihire-backup.timer`) is enabled (`systemctl list-timers haihire-backup.timer`) and an initial `pnpm db:backup` run succeeded (confirming off-site upload and Pushgateway `haihire_backup_offsite_success` metric when configured; see [Backup and Restore Runbook](backup-and-restore.md)).
 
 ---
 

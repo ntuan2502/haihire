@@ -3,7 +3,11 @@
 import { useEffect } from "react";
 import { useAuth } from "@/context/auth-context";
 import { usePublicAuthConfig } from "@/hooks/use-public-auth-config";
-import { initWebSentry, setWebSentryUser } from "@/lib/sentry-client";
+import {
+  initWebSentry,
+  markWebSentryDisabled,
+  setWebSentryUser,
+} from "@/lib/sentry-client";
 
 /**
  * Bootstraps browser Sentry / GlitchTip error tracking at runtime using
@@ -12,24 +16,29 @@ import { initWebSentry, setWebSentryUser } from "@/lib/sentry-client";
  */
 export function ErrorTrackingProvider() {
   const { user } = useAuth();
-  const { data: publicConfig } = usePublicAuthConfig();
+  const { data: publicConfig, isFetched } = usePublicAuthConfig();
 
-  const dsn =
-    publicConfig?.sentryDsn ?? process.env.NEXT_PUBLIC_SENTRY_DSN ?? null;
+  const fallbackDsn = process.env.NEXT_PUBLIC_SENTRY_DSN ?? null;
+  const dsn = publicConfig?.sentryDsn ?? fallbackDsn;
   const environment =
     publicConfig?.sentryEnvironment ?? process.env.NODE_ENV ?? "production";
   const release = publicConfig?.sentryRelease ?? null;
   const tracesSampleRate = publicConfig?.sentryTracesSampleRate ?? 0;
 
   useEffect(() => {
-    if (!dsn) return;
-    void initWebSentry({
-      dsn,
-      environment,
-      release,
-      tracesSampleRate,
-    });
-  }, [dsn, environment, release, tracesSampleRate]);
+    if (dsn) {
+      void initWebSentry({
+        dsn,
+        environment,
+        release,
+        tracesSampleRate,
+      });
+      return;
+    }
+    if (isFetched && !fallbackDsn) {
+      markWebSentryDisabled();
+    }
+  }, [dsn, environment, fallbackDsn, isFetched, release, tracesSampleRate]);
 
   useEffect(() => {
     setWebSentryUser(

@@ -4,9 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectsCommand,
   ListObjectsV2Command,
   PutObjectCommand,
+  UploadPartCommand,
   type S3Client,
 } from "../../apps/api/src/common/s3-client.ts";
 import {
@@ -322,5 +326,129 @@ describe("backup-offsite", () => {
     await expect(pruneOffsiteBackups(cfg, mockClient, nowMs)).rejects.toThrow(
       /AccessDenied/,
     );
+  });
+
+  it("rejects plain-HTTP endpoints unless opt-in and encryption key are both present", () => {
+    expect(() =>
+      resolveOffsiteConfig({
+        BACKUP_S3_BUCKET: "local-test",
+        BACKUP_S3_ENDPOINT: "http://minio.local:9000",
+        BACKUP_S3_ACCESS_KEY_ID: "ak",
+        BACKUP_S3_SECRET_ACCESS_KEY: "sk",
+      }),
+    ).toThrow(/Insecure plain-HTTP/);
+
+    expect(() =>
+      resolveOffsiteConfig({
+        BACKUP_S3_BUCKET: "local-test",
+        BACKUP_S3_ENDPOINT: "http://minio.local:9000",
+        BACKUP_S3_ACCESS_KEY_ID: "ak",
+        BACKUP_S3_SECRET_ACCESS_KEY: "sk",
+        BACKUP_S3_ALLOW_INSECURE_HTTP: "true",
+      }),
+    ).toThrow(/Insecure plain-HTTP/);
+
+    expect(() =>
+      resolveOffsiteConfig({
+        BACKUP_S3_BUCKET: "local-test",
+        BACKUP_S3_ENDPOINT: "ftp://example.com",
+        BACKUP_S3_ACCESS_KEY_ID: "ak",
+        BACKUP_S3_SECRET_ACCESS_KEY: "sk",
+      }),
+    ).toThrow(/Unsupported BACKUP_S3_ENDPOINT protocol/);
+
+    const allowed = resolveOffsiteConfig({
+      BACKUP_S3_BUCKET: "local-test",
+      BACKUP_S3_ENDPOINT: "http://minio.local:9000",
+      BACKUP_S3_ACCESS_KEY_ID: "ak",
+      BACKUP_S3_SECRET_ACCESS_KEY: "sk",
+      BACKUP_S3_ALLOW_INSECURE_HTTP: "true",
+      BACKUP_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+    });
+    expect(allowed?.endpoint).toBe("http://minio.local:9000");
+  });
+
+  it("uses streaming multipart upload when archive exceeds threshold and aborts on failure", async () => {
+    const dir = makeTempDir();
+    const dumpPath = join(dir, "haihire-db-haihire_prod-2026-12-22.dump");
+    const minioPath = join(dir, "haihire-minio-2026-12-22.tar.gz");
+    writeFileSync(dumpPath, Buffer.alloc(120, 0x41));
+    writeFileSync(minioPath, Buffer.alloc(20, 0x42));
+
+    const partNumbers: number[] = [];
+    let completed = false;
+    const mockClient = {
+      send: vi.fn(async (cmd: unknown) => {
+        if (cmd instanceof CreateMultipartUploadCommand) {
+          return { UploadId: "upl-1" };
+        }
+        if (cmd instanceof UploadPartCommand) {
+          partNumbers.push(cmd.input.PartNumber!);
+          return { ETag: `"etag-${cmd.input.PartNumber}"` };
+        }
+        if (cmd instanceof CompleteMultipartUploadCommand) {
+          completed = true;
+          return {};
+        }
+        return {};
+      }),
+    } as unknown as S3Client;
+
+    const cfg = resolveOffsiteConfig({
+      BACKUP_S3_BUCKET: "haihire-backups-bucket",
+      BACKUP_S3_ACCESS_KEY_ID: "ak",
+      BACKUP_S3_SECRET_ACCESS_KEY: "sk",
+    })!;
+
+    await uploadBackupsOffsite({
+      config: cfg,
+      timestamp: "2026-12-22T02-30-00-000Z",
+      dbName: "haihire_prod",
+      dumpPath,
+      minioPath,
+      client: mockClient,
+      multipartThresholdBytes: 50,
+      multipartPartSizeBytes: 50,
+    });
+
+    expect(partNumbers).toEqual([1, 2, 3]);
+    expect(completed).toBe(true);
+
+    // Abort on part failure
+    let aborted = false;
+    const failingClient = {
+      send: vi.fn(async (cmd: unknown) => {
+        if (cmd instanceof CreateMultipartUploadCommand) {
+          return { UploadId: "upl-fail" };
+        }
+        if (cmd instanceof UploadPartCommand) {
+          const body = cmd.input.Body;
+          if (body && typeof body === "object" && "destroy" in body) {
+            (body as { destroy: () => void }).destroy();
+          }
+          throw new Error("network reset");
+        }
+        if (cmd instanceof AbortMultipartUploadCommand) {
+          aborted = true;
+          return {};
+        }
+        return {};
+      }),
+    } as unknown as S3Client;
+
+    await expect(
+      uploadBackupsOffsite({
+        config: cfg,
+        timestamp: "2026-12-22T02-30-00-000Z",
+        dbName: "haihire_prod",
+        dumpPath,
+        minioPath,
+        client: failingClient,
+        multipartThresholdBytes: 50,
+        multipartPartSizeBytes: 50,
+      }),
+    ).rejects.toThrow(/network reset/);
+    expect(aborted).toBe(true);
+    await new Promise((r) => setTimeout(r, 15));
   });
 });

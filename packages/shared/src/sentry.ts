@@ -37,11 +37,21 @@ const SENSITIVE_QUERY_PARAM_PATTERN =
 
 const MAX_SCRUB_DEPTH = 6;
 
+const INVITE_LINK_PATH_PATTERN =
+  /(\/(?:organizations\/)?invite-links\/(?:public|join))\/[^/?#\s]+/gi;
+const INVITE_JOIN_PATH_PATTERN = /(\/invites\/join)\/[^/?#\s]+/gi;
+const AUTH_TOKEN_PATH_PATTERN =
+  /(\/auth\/(?:reset-password|verify-email|join))\/[^/?#\s]+/gi;
+
 /**
- * Redacts email addresses, bearer tokens, and sensitive query parameters from free-form text.
+ * Redacts invite/auth path tokens, bearer tokens, sensitive query parameters,
+ * and email addresses from free-form text.
  */
 export function redactSensitiveText(input: string): string {
   return input
+    .replace(INVITE_LINK_PATH_PATTERN, "$1/[redacted]")
+    .replace(INVITE_JOIN_PATH_PATTERN, "$1/[redacted]")
+    .replace(AUTH_TOKEN_PATH_PATTERN, "$1/[redacted]")
     .replace(BEARER_PATTERN, "Bearer [redacted]")
     .replace(SENSITIVE_QUERY_PARAM_PATTERN, "$1[redacted]")
     .replace(EMAIL_PATTERN, "[redacted-email]");
@@ -107,6 +117,13 @@ function scrubValue(
 export function scrubSentryBreadcrumb<T extends Record<string, unknown>>(
   breadcrumb: T,
 ): T | null {
+  if (
+    breadcrumb.category === "ui.click" ||
+    breadcrumb.category === "ui.input"
+  ) {
+    return null;
+  }
+
   const seen = new WeakSet<object>();
   const copy: Record<string, unknown> = { ...breadcrumb };
 
@@ -197,13 +214,32 @@ export function scrubSentryEvent<T extends Record<string, unknown>>(
     }
   }
 
+  // Tags: preserve opaque IDs while redacting emails, tokens, and sensitive keys
+  if (copy.tags && typeof copy.tags === "object") {
+    const cleanedTags: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(
+      copy.tags as Record<string, unknown>,
+    )) {
+      if (SENSITIVE_DATA_KEY_PATTERN.test(key)) {
+        cleanedTags[key] = "[redacted]";
+      } else if (typeof val === "string") {
+        cleanedTags[key] = redactSensitiveText(val);
+      } else {
+        cleanedTags[key] = val;
+      }
+    }
+    copy.tags = cleanedTags;
+  }
+
   // Breadcrumbs
   if (Array.isArray(copy.breadcrumbs)) {
-    copy.breadcrumbs = copy.breadcrumbs.map((crumb) =>
-      crumb && typeof crumb === "object"
-        ? scrubSentryBreadcrumb(crumb as Record<string, unknown>)
-        : crumb,
-    );
+    copy.breadcrumbs = copy.breadcrumbs
+      .map((crumb) =>
+        crumb && typeof crumb === "object"
+          ? scrubSentryBreadcrumb(crumb as Record<string, unknown>)
+          : crumb,
+      )
+      .filter((crumb) => crumb !== null);
   }
 
   // Extra & Contexts

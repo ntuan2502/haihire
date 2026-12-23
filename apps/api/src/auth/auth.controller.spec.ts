@@ -3,6 +3,7 @@ import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import type { AuthActionTokenService } from "./auth-action-token.service";
 import type { CaptchaService } from "../common/captcha.service";
+import { env } from "../config/env";
 import type { Response } from "express";
 
 describe("AuthController", () => {
@@ -443,23 +444,40 @@ describe("AuthController", () => {
     });
 
     it("getPublicConfig sets Cache-Control header and returns Turnstile and verification settings", () => {
-      const cfg = wave1Controller.getPublicConfig(
-        resWithHeaders as unknown as Response,
-      );
+      const origWebDsn = env.SENTRY_WEB_DSN;
+      const origEnv = env.SENTRY_ENVIRONMENT;
+      const origRelease = env.SENTRY_RELEASE;
+      const origSampleRate = env.SENTRY_TRACES_SAMPLE_RATE;
 
-      expect(resWithHeaders.setHeader).toHaveBeenCalledWith(
-        "Cache-Control",
-        "public, max-age=60",
-      );
-      expect(cfg).toEqual({
-        turnstileEnabled: true,
-        turnstileSiteKey: "0x4AAAA_TEST_SITE_KEY",
-        emailVerificationRequired: expect.any(Boolean),
-        sentryDsn: null,
-        sentryEnvironment: expect.any(String),
-        sentryRelease: null,
-        sentryTracesSampleRate: expect.any(Number),
-      });
+      env.SENTRY_WEB_DSN = undefined;
+      env.SENTRY_ENVIRONMENT = "test";
+      env.SENTRY_RELEASE = undefined;
+      env.SENTRY_TRACES_SAMPLE_RATE = 0;
+
+      try {
+        const cfg = wave1Controller.getPublicConfig(
+          resWithHeaders as unknown as Response,
+        );
+
+        expect(resWithHeaders.setHeader).toHaveBeenCalledWith(
+          "Cache-Control",
+          "public, max-age=60",
+        );
+        expect(cfg).toEqual({
+          turnstileEnabled: true,
+          turnstileSiteKey: "0x4AAAA_TEST_SITE_KEY",
+          emailVerificationRequired: expect.any(Boolean),
+          sentryDsn: null,
+          sentryEnvironment: "test",
+          sentryRelease: null,
+          sentryTracesSampleRate: 0,
+        });
+      } finally {
+        env.SENTRY_WEB_DSN = origWebDsn;
+        env.SENTRY_ENVIRONMENT = origEnv;
+        env.SENTRY_RELEASE = origRelease;
+        env.SENTRY_TRACES_SAMPLE_RATE = origSampleRate;
+      }
     });
 
     it("register verifies Turnstile captcha token before calling authService.register", async () => {

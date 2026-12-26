@@ -66,7 +66,7 @@
     "@playwright/test": "^1.66.0",
     "eslint": "catalog:",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "prettier": "catalog:",
     "tsx": "catalog:",
     "turbo": "^2.11.15",

@@ -63,7 +63,7 @@
     "@vitest/coverage-v8": "catalog:",
     "esbuild": "^0.28.2",
     "eslint": "catalog:",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "tsx": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "^8.76.0",
